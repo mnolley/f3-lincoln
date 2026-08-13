@@ -134,6 +134,15 @@ function slotFromAo(
   };
 }
 
+/** Q name for display, or Vacant when the slot is unclaimed. */
+export function displayQic(qic: string | undefined): string {
+  const name = qic?.trim() ?? "";
+  if (!name || /^(open|tbd|none|vacant|unclaimed|\?+)$/i.test(name)) {
+    return "Vacant";
+  }
+  return name;
+}
+
 /** Format a long when label, e.g. "Monday, Aug 10, 2026 · 5:30–6:15 AM". */
 export function formatUpcomingWhen(slot: UpcomingBeatdown): string {
   const datePart = new Date(slot.date).toLocaleDateString("en-US", {

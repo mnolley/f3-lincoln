@@ -67,6 +67,77 @@ function fieldValue(header: string, label: string): string {
   return m?.[1]?.trim() ?? "";
 }
 
+function isVacantQ(name: string): boolean {
+  return /^(open|tbd|none|vacant|unclaimed|\?+)(?:\s|$)/i.test(name.trim());
+}
+
+function pad2(n: string | number): string {
+  return String(n).padStart(2, "0");
+}
+
+function todayYmdLocal(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Chicago",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function inferYmd(month: number, day: number): string {
+  const today = todayYmdLocal();
+  const year = Number(today.slice(0, 4));
+  const thisYear = `${year}-${pad2(month)}-${pad2(day)}`;
+  return thisYear >= today ? thisYear : `${year + 1}-${pad2(month)}-${pad2(day)}`;
+}
+
+const MONTH_INDEX: Record<string, number> = {
+  jan: 1,
+  feb: 2,
+  mar: 3,
+  apr: 4,
+  may: 5,
+  jun: 6,
+  jul: 7,
+  aug: 8,
+  sep: 9,
+  oct: 10,
+  nov: 11,
+  dec: 12,
+};
+
+/** Pull YYYY-MM-DD from ISO, M/D/YY, M/D, or "Aug 14" / "August 14, 2026". */
+export function extractYmd(text: string): string | undefined {
+  const iso = text.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+  if (iso) return iso[1];
+
+  const mdy = text.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if (mdy) {
+    const month = Number(mdy[1]);
+    const day = Number(mdy[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
+    if (mdy[3]) {
+      let year = Number(mdy[3]);
+      if (year < 100) year += 2000;
+      return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+    return inferYmd(month, day);
+  }
+
+  const named = text.match(
+    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d{2}))?\b/i
+  );
+  if (named) {
+    const month = MONTH_INDEX[named[1].slice(0, 3).toLowerCase()];
+    const day = Number(named[2]);
+    if (!month || day < 1 || day > 31) return undefined;
+    if (named[3]) return `${named[3]}-${pad2(month)}-${pad2(day)}`;
+    return inferYmd(month, day);
+  }
+
+  return undefined;
+}
+
 function extractUserIds(text: string): string[] {
   const ids: string[] = [];
   const re = /<@([A-Z0-9]+)>/g;
@@ -98,34 +169,20 @@ export function parseScheduleLine(
   directory: UserDirectory
 ): ParsedPreblast | null {
   const plain = mrkdwnToPlain(text).replace(/\s+/g, " ").trim();
-  if (!plain || plain.length < 6) return null;
+  if (!plain || plain.length < 4) return null;
 
-  // ISO date
-  let ymd = plain.match(/\b(20\d{2}-\d{2}-\d{2})\b/)?.[1];
-
-  // M/D/YY or M/D/YYYY
-  if (!ymd) {
-    const mdy = plain.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
-    if (mdy) {
-      const month = mdy[1].padStart(2, "0");
-      const day = mdy[2].padStart(2, "0");
-      let year = Number(mdy[3]);
-      if (year < 100) year += 2000;
-      ymd = `${year}-${month}-${day}`;
-    }
-  }
-
+  const ymd = extractYmd(plain);
   if (!ymd) return null;
 
   // Q after "Q:" or em-dash / hyphen name
   let qic = "";
   const qField = plain.match(/\bQ(?:IC)?\s*[:\-–—]\s*(.+)$/i)?.[1]?.trim();
-  if (qField && !/^open|tbd|none|vacant|\?+$/i.test(qField)) {
+  if (qField && !isVacantQ(qField)) {
     qic = qField.replace(/\s*\(via F3 Nation\)\s*/i, "").trim();
   } else {
-    // "Mon 8/11 - Gandalf" style
+    // "Mon 8/11 - Gandalf" / "Aug 14 — Not Jake"
     const dashName = plain.match(/[-–—]\s*([A-Za-z][A-Za-z0-9 .']{1,40})\s*$/);
-    if (dashName && !/open|tbd/i.test(dashName[1])) {
+    if (dashName && !isVacantQ(dashName[1])) {
       qic = dashName[1].trim();
     }
   }
@@ -194,8 +251,7 @@ export function parsePreblastMessage(
     qicFromUsername ||
     "";
 
-  const cleanQ =
-    !qic || /^open|tbd|none|vacant|\?+$/i.test(qic.trim()) ? "" : qic.trim();
+  const cleanQ = !qic || isVacantQ(qic) ? "" : qic.trim();
 
   return {
     id: message.ts.replace(".", ""),

@@ -112,6 +112,18 @@ async function fetchChannelMessages(
   }
 }
 
+function messageLines(message: SlackMessage): string[] {
+  const chunks: string[] = [];
+  if (message.text) chunks.push(message.text);
+  for (const block of message.blocks ?? []) {
+    if (block.text?.text) chunks.push(block.text.text);
+    for (const field of block.fields ?? []) {
+      if (field.text) chunks.push(field.text);
+    }
+  }
+  return chunks.flatMap((chunk) => chunk.split(/\n+/)).map((line) => line.trim());
+}
+
 function collectPreblasts(
   messages: SlackMessage[],
   directory: Map<string, string>
@@ -124,18 +136,9 @@ function collectPreblasts(
         out.push(structured);
         continue;
       }
-      // Human / bot free-form lines in #q-schedule
-      const text = m.text ?? "";
-      if (text) {
-        const line = parseScheduleLine(text, directory);
-        if (line) out.push(line);
-      }
-      // Also scan section blocks
-      for (const block of m.blocks ?? []) {
-        if (block.type === "section" && block.text?.text) {
-          const line = parseScheduleLine(block.text.text, directory);
-          if (line) out.push(line);
-        }
+      for (const line of messageLines(m)) {
+        const parsed = parseScheduleLine(line, directory);
+        if (parsed) out.push(parsed);
       }
     }
     return out;

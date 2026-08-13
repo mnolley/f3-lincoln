@@ -41,7 +41,7 @@ export const disclaimerNotice =
 export const nav = [
   { href: "/", label: "Home" },
   { href: "/new", label: "New Here" },
-  { href: "/locations", label: "Locations" },
+  { href: "/locations", label: "Schedule & Locations" },
   { href: "/leadership", label: "Leadership" },
   { href: "/backblasts", label: "Backblasts" },
 ] as const;

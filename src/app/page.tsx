@@ -139,7 +139,7 @@ export default function HomePage() {
                 Start Here
               </Link>
               <Link href="/locations" className="btn btn-outline border-white text-white hover:bg-white hover:text-f3-red">
-                Locations
+                Schedule &amp; Locations
               </Link>
             </div>
           </div>

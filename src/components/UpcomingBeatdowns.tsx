@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { WeatherChip } from "@/components/WeatherChip";
-import { formatUpcomingWhen, type UpcomingBeatdown } from "@/lib/schedule";
+import { displayQic, formatUpcomingWhen, type UpcomingBeatdown } from "@/lib/schedule";
 import { site } from "@/lib/site";
 import type { BeatdownWeather } from "@/lib/weather";
 
@@ -20,8 +20,8 @@ export function UpcomingBeatdowns({ slots, error, weatherByYmd }: Props) {
             Next three beatdowns
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            From the Sparta schedule (Mon / Wed / Fri). Q is filled when Paxminer
-            has a claim in Slack; otherwise the slot is open. Weather is the
+            From the Sparta schedule (Mon / Wed / Fri). Each card lists the Q
+            who signed up, or Vacant if the slot is still open. Weather is the
             ~5:30 AM forecast for Lincoln.
           </p>
         </div>
@@ -73,12 +73,12 @@ export function UpcomingBeatdowns({ slots, error, weatherByYmd }: Props) {
                 <dl className="mt-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3 border-t border-gloom-border pt-2">
                     <dt className="text-ink-dim">Q</dt>
-                    <dd className="text-right font-medium text-ink">
-                      {slot.qic ? (
-                        slot.qic
-                      ) : (
-                        <span className="text-f3-red">Open — claim in Slack</span>
-                      )}
+                    <dd
+                      className={`text-right font-display text-base font-bold uppercase tracking-wide ${
+                        slot.qic ? "text-white" : "text-f3-red"
+                      }`}
+                    >
+                      {displayQic(slot.qic)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-3 border-t border-gloom-border pt-2">

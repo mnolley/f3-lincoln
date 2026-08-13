@@ -80,7 +80,7 @@ export default function NewHerePage() {
           <div className="card-panel p-6">
             <p className="section-label">How to try F3</p>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-ink-muted">
-              <li>Choose an AO from the Locations page.</li>
+              <li>Choose an AO from the Schedule &amp; Locations page.</li>
               <li>Show up. No form. No RSVP.</li>
               <li>Post the beatdown. Modify as needed.</li>
               <li>Stay for COT — names, nicknames, announcements.</li>

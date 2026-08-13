@@ -8,7 +8,7 @@ import { fetchUpcomingBeatdowns } from "@/lib/slack/fetch-upcoming";
 import { fetchBeatdownWeather } from "@/lib/weather";
 
 export const metadata: Metadata = {
-  title: "Locations & Schedule",
+  title: "Schedule & Locations",
   description:
     "F3 Lincoln AO Sparta — Mon/Wed/Fri 5:30–6:15 AM. Bootcamp midweek, Muscle Beach Fridays. Optional 5:00 AM pre-run.",
 };
@@ -23,7 +23,7 @@ export default async function LocationsPage() {
   return (
     <PageShell
       eyebrow="Areas of Operation"
-      title="Locations & Schedule"
+      title="Schedule & Locations"
       intro="F3 Lincoln posts at one AO: Sparta. Workouts are always outdoors. Schedule here is read-only — claim Q spots in Slack via Paxminer."
     >
       <div className="space-y-10">
