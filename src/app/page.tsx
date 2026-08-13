@@ -64,7 +64,7 @@ export default function HomePage() {
                   />
                 </div>
                 <p className="shrink-0 px-4 py-3 text-center font-display text-[11px] font-bold uppercase tracking-[0.16em] text-ink-muted sm:px-6 sm:py-4 sm:text-xs">
-                  Free · Outdoor · Peer-led · Always ends with a COT
+                  Free · Open to all men · Outdoor · Peer-led · Always ends with a COT
                 </p>
               </div>
             </div>
