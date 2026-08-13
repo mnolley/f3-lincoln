@@ -70,14 +70,6 @@ export default function LeadershipPage() {
           </article>
         ))}
       </div>
-
-      <p className="mt-8 text-sm text-ink-dim">
-        Update leaders in{" "}
-        <code className="rounded bg-gloom px-1.5 py-0.5 text-xs text-ink-muted">
-          src/content/leadership.ts
-        </code>
-        .
-      </p>
     </PageShell>
   );
 }
