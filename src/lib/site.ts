@@ -18,7 +18,7 @@ export const site = {
   qSourceUrl: "https://f3nation.com/q-source",
   gearUrl: "https://f3gear.com/",
   nearMeUrl: "https://f3near.me/",
-  disclaimerUrl: "https://f3nation.com/legal/disclaimer-and-notice/",
+  disclaimerUrl: "/disclaimer",
   trademarksUrl: "https://f3nation.com/use-of-f3-trademarks/",
   email: "",
   facebookUrl: "",
@@ -32,6 +32,10 @@ export const site = {
    */
   heroVideoUrl: "",
 } as const;
+
+/** On-site legal notice shown at /disclaimer. */
+export const disclaimerNotice =
+  "F3 Lincoln, (“F3”) is a peer-led, zero-cost non-profit workout group. F3 makes no representations with regard to the skill level of workout leaders, the safety of the exercises performed during workouts or the hazardousness of the premises upon which workouts are conducted. The men who lead F3 workouts are not paid to do so and no representations of any kind are made by F3 about their skill level. The premises upon which F3 workouts are conducted are not owned or maintained by F3. F3 makes no representations of any kind regarding their safety. Although F3 workouts vary widely in intensity, all F3 workouts tend to be rigorous and are undertaken upon uneven ground during periods of limited visibility. Therefore, there are certain dangers inherent in participating in an F3 workout. Participants must be 18 or older and are assumed to have made their own reasonable decision as to whether they should so participate. Participants under 18 must be accompanied by a father or male legal guardian. F3 disclaims any and all responsibility for any individual’s decision to participate in an F3 workout. By participating in an F3 workout, an individual assumes the risks inherent in doing so. This Disclaimer and Notice is made by F3 on its own behalf and on the behalf and for the benefit of any person leading an F3 workout and/or otherwise acting for the benefit of F3.";
 
 /** Primary nav — always visible */
 export const nav = [
@@ -127,8 +131,7 @@ export const paxMenu: PaxGroup[] = [
       {
         label: "Disclaimer & Notice",
         href: site.disclaimerUrl,
-        description: "Official F3 Nation legal notice",
-        external: true,
+        description: "F3 Lincoln legal notice",
       },
     ],
   },

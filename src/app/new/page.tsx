@@ -99,11 +99,8 @@ export default function NewHerePage() {
                 .
               </p>
               <p>
-                Read the official{" "}
-                <a href={site.disclaimerUrl} target="_blank" rel="noreferrer">
-                  F3 Nation disclaimer and notice
-                </a>
-                .
+                Read the{" "}
+                <Link href={site.disclaimerUrl}>F3 Lincoln disclaimer and notice</Link>.
               </p>
             </div>
           </div>

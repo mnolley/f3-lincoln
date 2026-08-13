@@ -77,14 +77,9 @@ export function Footer() {
               </a>
             </li>
             <li>
-              <a
-                href={site.disclaimerUrl}
-                className="hover:text-white"
-                target="_blank"
-                rel="noreferrer"
-              >
+              <Link href={site.disclaimerUrl} className="hover:text-white">
                 Disclaimer &amp; Notice
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
