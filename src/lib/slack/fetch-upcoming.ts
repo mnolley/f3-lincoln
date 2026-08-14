@@ -8,6 +8,7 @@ import {
   saveCachedQs,
   type CachedQClaim,
 } from "@/lib/db/qs-store";
+import { fetchNationUpcomingQs } from "@/lib/f3nation/upcoming-qs";
 import type { SlackHistoryResponse, SlackMessage } from "./types";
 import {
   parsePreblastMessage,
@@ -192,14 +193,21 @@ export async function fetchUpcomingBeatdowns(options?: {
   const cached = await loadCachedQs();
   const notes: string[] = [];
 
+  const nation = await fetchNationUpcomingQs();
+  if (nation.error) notes.push(nation.error);
+
   const token = getToken();
   if (!token) {
+    const merged = mergeQClaims(
+      cached,
+      nation.claims.map((c) => ({ ...c, updatedAt: new Date().toISOString() }))
+    );
+    if (persist) await saveCachedQs(merged);
     return {
-      slots: applyClaims(base, cached),
-      error:
-        "Slack is not configured — showing calendar schedule only (Q unknown).",
+      slots: applyClaims(base, [...nation.claims, ...merged]),
+      error: notes.length ? notes.join(" ") : undefined,
       slackScheduleOk: false,
-      cachedClaims: cached.length,
+      cachedClaims: merged.length,
     };
   }
 
@@ -220,27 +228,23 @@ export async function fetchUpcomingBeatdowns(options?: {
     messages = [...messages, ...result.messages];
   }
 
-  if (missing.includes(SPARTA_CHANNEL_ID)) {
-    notes.push(
-      "Invite the site bot (@f3_lincoln_backblast_) to #sparta — that is where Paxminer posts Q sign-ups. #q-schedule is empty."
-    );
-  }
-
   const { directory: fromApi } = await fetchSlackUserDirectory(token);
   const learned = learnNamesFromBackblastMessages(messages);
   const directory = buildUserDirectory(fromApi, learned);
 
   const preblasts = collectPreblasts(messages, directory);
   const liveClaims = claimsFromPreblasts(preblasts);
-  const mergedClaims = mergeQClaims(cached, liveClaims);
+  const now = new Date().toISOString();
+  const nationRows = nation.claims.map((c) => ({ ...c, updatedAt: now }));
+  const mergedClaims = mergeQClaims(cached, [...liveClaims, ...nationRows]);
 
-  if (persist && liveClaims.length) {
+  if (persist) {
     const saved = await saveCachedQs(mergedClaims);
     if (saved.error) notes.push(saved.error);
   }
 
   return {
-    slots: applyClaims(base, [...liveClaims, ...mergedClaims]),
+    slots: applyClaims(base, [...nation.claims, ...liveClaims, ...mergedClaims]),
     error: notes.length ? notes.join(" ") : undefined,
     slackScheduleOk:
       messages.length > 0 && !missing.includes(SPARTA_CHANNEL_ID),
