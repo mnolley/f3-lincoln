@@ -20,4 +20,5 @@ export const paxNameOverrides: Record<string, string> = {
   U08N269UFU2: "Red",
   U05AZA29EBZ: "Two Face",
   U0BFWCD4EAX: "Whoopi",
+  U0BCWBBFLAW: "The Ocho",
 };

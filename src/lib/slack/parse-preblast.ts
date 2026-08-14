@@ -62,7 +62,8 @@ function extractHeaderMarkdown(message: SlackMessage): string | null {
 }
 
 function fieldValue(header: string, label: string): string {
-  const re = new RegExp(`\\*${label}\\*?\\s*:\\s*([^\\n*]+)`, "i");
+  // F3 Nation: *Date:* Friday, August 14   Slackblast: *DATE*: 2026-08-14
+  const re = new RegExp(`\\*${label}\\s*:\\*?\\s*([^\\n*]+)`, "i");
   const m = header.match(re);
   return m?.[1]?.trim() ?? "";
 }
@@ -274,19 +275,16 @@ export function parsePreblastMessage(
   const titleLine =
     header
       .split("\n")[0]
-      ?.replace(/^\*|\*$/g, "")
-      .replace(/^Pre-?blast!\s*/i, "")
+      ?.replace(/^\*Pre-?blast:?\s*/i, "")
+      .replace(/^\*|\*$/g, "")
       .trim() || "Preblast";
 
-  const dateField = fieldValue(header, "DATE");
+  const dateField = fieldValue(header, "DATE") || fieldValue(header, "Date");
   const ao = fieldValue(header, "AO") || "Sparta";
   const qField = fieldValue(header, "Q") || fieldValue(header, "QIC");
-  const qIds = extractUserIds(qField);
+  const qIds = extractUserIds(qField || header);
 
-  const ymd =
-    dateField.trim().match(/^\d{4}-\d{2}-\d{2}$/)?.[0] ||
-    dateField.trim().match(/(\d{4}-\d{2}-\d{2})/)?.[1];
-
+  const ymd = extractYmd(dateField) || extractYmd(header);
   if (!ymd) return null;
 
   const qicFromIds = qIds.map((id) => resolveUserName(id, activeDirectory));
