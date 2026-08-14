@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function LocationsPage() {
-  const { slots, error } = await fetchUpcomingBeatdowns({ count: 3 });
+  const { slots, error } = await fetchUpcomingBeatdowns({ count: 3, persist: true });
   const weatherByYmd = await fetchBeatdownWeather(slots.map((s) => s.ymd));
 
   return (

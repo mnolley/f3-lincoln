@@ -50,7 +50,7 @@ Date pickers are limited to the first/last backblast dates in the archive.
 |------|------|
 | `/` | Home |
 | `/new` | New Here (FNG) |
-| `/locations` | Locations & schedule |
+| `/locations` | Schedule & locations (Q names from Slack, daily refresh) |
 | `/leadership` | Leadership directory |
 | `/backblasts` | Backblasts (Slack + archive) |
 | `/backblasts/[id]` | Backblast detail |

@@ -138,6 +138,43 @@ export function extractYmd(text: string): string | undefined {
   return undefined;
 }
 
+const WEEKDAY_INDEX: Record<string, number> = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+};
+
+/** Next occurrence of a weekday name in America/Chicago, including today. */
+function ymdFromWeekdayName(text: string): string | undefined {
+  const hit = text.match(
+    /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i
+  );
+  if (!hit) return undefined;
+  const target = WEEKDAY_INDEX[hit[1].toLowerCase()];
+  const today = todayYmdLocal();
+  const [y, m, d] = today.split("-").map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d, 17, 0, 0));
+  const todayName = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "short",
+  }).format(probe);
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const todayIdx = names.indexOf(todayName);
+  if (todayIdx < 0) return undefined;
+  const delta = (target - todayIdx + 7) % 7;
+  const next = new Date(Date.UTC(y, m - 1, d + delta, 17, 0, 0));
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(next);
+}
+
 function extractUserIds(text: string): string[] {
   const ids: string[] = [];
   const re = /<@([A-Z0-9]+)>/g;
@@ -171,7 +208,12 @@ export function parseScheduleLine(
   const plain = mrkdwnToPlain(text).replace(/\s+/g, " ").trim();
   if (!plain || plain.length < 4) return null;
 
-  const ymd = extractYmd(plain);
+  const looksLikeSignup =
+    /\b(?:signed up|q(?:ic)?(?:ing|'ing)?|claimed the q|is q(?:ic)?)\b/i.test(
+      plain
+    );
+
+  const ymd = extractYmd(plain) || (looksLikeSignup ? ymdFromWeekdayName(plain) : undefined);
   if (!ymd) return null;
 
   // Q after "Q:" or em-dash / hyphen name
@@ -180,10 +222,17 @@ export function parseScheduleLine(
   if (qField && !isVacantQ(qField)) {
     qic = qField.replace(/\s*\(via F3 Nation\)\s*/i, "").trim();
   } else {
-    // "Mon 8/11 - Gandalf" / "Aug 14 — Not Jake"
-    const dashName = plain.match(/[-–—]\s*([A-Za-z][A-Za-z0-9 .']{1,40})\s*$/);
-    if (dashName && !isVacantQ(dashName[1])) {
-      qic = dashName[1].trim();
+    const signupName = plain.match(
+      /(?:^|[\s*])([A-Za-z][A-Za-z0-9 .']{1,40})\s+(?:has\s+)?(?:signed up|is Q(?:'ing|ing)?|claimed)/i
+    );
+    if (signupName && !isVacantQ(signupName[1])) {
+      qic = signupName[1].trim();
+    } else {
+      // "Mon 8/11 - Gandalf" / "Aug 14 — Not Jake"
+      const dashName = plain.match(/[-–—]\s*([A-Za-z][A-Za-z0-9 .']{1,40})\s*$/);
+      if (dashName && !isVacantQ(dashName[1])) {
+        qic = dashName[1].trim();
+      }
     }
   }
 

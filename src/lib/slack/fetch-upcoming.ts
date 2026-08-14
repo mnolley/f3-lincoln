@@ -2,6 +2,12 @@ import {
   computeUpcomingFromAos,
   type UpcomingBeatdown,
 } from "@/lib/schedule";
+import {
+  loadCachedQs,
+  mergeQClaims,
+  saveCachedQs,
+  type CachedQClaim,
+} from "@/lib/db/qs-store";
 import type { SlackHistoryResponse, SlackMessage } from "./types";
 import {
   parsePreblastMessage,
@@ -17,46 +23,35 @@ import {
 
 const SLACK_API = "https://slack.com/api";
 
+/** Live Paxminer/F3 Nation Q chatter is in #sparta, not the dormant #q-schedule. */
+const SPARTA_CHANNEL_ID = "CNFV2RC80";
+const Q_SCHEDULE_CHANNEL_ID = "CN369C1EW";
+
 function getToken(): string | null {
   return process.env.SLACK_BOT_TOKEN?.trim() || null;
 }
 
-/** Prefer explicit env; else resolve public channel named q-schedule. */
-async function resolveScheduleChannelId(
-  token: string
-): Promise<string | null> {
-  const fromEnv = process.env.SLACK_SCHEDULE_CHANNEL_ID?.trim();
-  if (fromEnv) return fromEnv;
+function stripQuotes(value: string): string {
+  return value.trim().replace(/^["']|["']$/g, "");
+}
 
-  try {
-    const url = new URL(`${SLACK_API}/conversations.list`);
-    url.searchParams.set("types", "public_channel");
-    url.searchParams.set("limit", "200");
-    url.searchParams.set("exclude_archived", "true");
-    const res = await fetch(url.toString(), {
-      headers: { Authorization: `Bearer ${token}` },
-      next: { revalidate: 3600 },
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      ok: boolean;
-      channels?: { id: string; name: string }[];
-    };
-    if (!data.ok || !data.channels) return null;
-    const hit =
-      data.channels.find((c) => c.name === "q-schedule") ||
-      data.channels.find((c) => /q.?sign|schedule|preblast/i.test(c.name));
-    return hit?.id ?? null;
-  } catch {
-    return null;
-  }
+function channelIdsFromEnv(): string[] {
+  const raw = [
+    process.env.SLACK_SCHEDULE_CHANNEL_ID,
+    process.env.SLACK_BACKBLAST_CHANNEL_ID,
+  ]
+    .flatMap((value) => (value ?? "").split(/[,\s]+/))
+    .map(stripQuotes)
+    .filter(Boolean);
+
+  return [...new Set([...raw, SPARTA_CHANNEL_ID, Q_SCHEDULE_CHANNEL_ID])];
 }
 
 async function slackGet(
   method: string,
   token: string,
   params: Record<string, string>
-): Promise<SlackHistoryResponse & { channels?: { id: string; name: string }[] }> {
+): Promise<SlackHistoryResponse> {
   const url = new URL(`${SLACK_API}/${method}`);
   for (const [k, v] of Object.entries(params)) {
     url.searchParams.set(k, v);
@@ -78,10 +73,10 @@ async function tryJoinChannel(token: string, channelId: string): Promise<void> {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ channel: channelId }),
-      next: { revalidate: 0 },
+      cache: "no-store",
     });
   } catch {
-    // optional
+    // optional — needs channels:join, or invite the bot
   }
 }
 
@@ -132,10 +127,7 @@ function collectPreblasts(
     const out: ParsedPreblast[] = [];
     for (const m of messages) {
       const structured = parsePreblastMessage(m);
-      if (structured) {
-        out.push(structured);
-        continue;
-      }
+      if (structured) out.push(structured);
       for (const line of messageLines(m)) {
         const parsed = parseScheduleLine(line, directory);
         if (parsed) out.push(parsed);
@@ -149,92 +141,29 @@ function namesMatchAo(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/**
- * Next N beatdowns: AO calendar slots, enriched with Q/title from Slack
- * preblasts / #q-schedule when the bot can read them.
- */
-export async function fetchUpcomingBeatdowns(options?: {
-  count?: number;
-}): Promise<{
-  slots: UpcomingBeatdown[];
-  error?: string;
-  /** True when Slack schedule channel was read successfully */
-  slackScheduleOk?: boolean;
-}> {
-  const count = options?.count ?? 3;
-  const base = computeUpcomingFromAos(count);
+function claimsFromPreblasts(preblasts: ParsedPreblast[]): CachedQClaim[] {
+  const now = new Date().toISOString();
+  return preblasts
+    .filter((p) => p.qic)
+    .map((p) => ({
+      ymd: p.ymd,
+      ao: p.ao || "Sparta",
+      qic: p.qic,
+      title: p.title,
+      updatedAt: now,
+    }));
+}
 
-  const token = getToken();
-  if (!token) {
-    return {
-      slots: base,
-      error:
-        "Slack is not configured — showing calendar schedule only (Q unknown).",
-      slackScheduleOk: false,
-    };
-  }
-
-  const channelId = await resolveScheduleChannelId(token);
-  const notes: string[] = [];
-
-  let messages: SlackMessage[] = [];
-  if (channelId) {
-    const result = await fetchChannelMessages(token, channelId, 150);
-    if (result.error) {
-      if (result.error === "not_in_channel") {
-        notes.push(
-          "Invite the site bot to #q-schedule (or set SLACK_SCHEDULE_CHANNEL_ID and invite it) to pull live Q names from Paxminer."
-        );
-      } else {
-        notes.push(`Schedule channel: ${result.error}`);
-      }
-    } else {
-      messages = result.messages;
-    }
-  } else {
-    notes.push(
-      "No schedule channel found. Set SLACK_SCHEDULE_CHANNEL_ID or create a public #q-schedule channel and invite the bot."
-    );
-  }
-
-  // Also scan #backblast for any future-dated preblasts (rare but free)
-  const backblastId = process.env.SLACK_BACKBLAST_CHANNEL_ID?.trim();
-  if (backblastId) {
-    const bb = await fetchChannelMessages(token, backblastId, 50);
-    if (bb.messages.length) {
-      messages = [...messages, ...bb.messages];
-    }
-  }
-
-  const { directory: fromApi } = await fetchSlackUserDirectory(token);
-  const learned = learnNamesFromBackblastMessages(messages);
-  const directory = buildUserDirectory(fromApi, learned);
-
-  const preblasts = collectPreblasts(messages, directory);
-  const byKey = new Map<string, ParsedPreblast>();
-  for (const p of preblasts) {
-    const key = `${p.ymd}|${p.ao.toLowerCase()}`;
-    // Prefer entries that have a Q
-    const existing = byKey.get(key);
-    if (!existing || (p.qic && !existing.qic)) {
-      byKey.set(key, p);
-    }
-  }
-
-  const slots = base.map((slot) => {
-    const key = `${slot.ymd}|${slot.ao.toLowerCase()}`;
-    let hit = byKey.get(key);
-    if (!hit) {
-      // Match by date only if AO ambiguous
-      hit = [...byKey.values()].find(
-        (p) => p.ymd === slot.ymd && namesMatchAo(p.ao, slot.ao)
-      );
-    }
-    if (!hit) {
-      hit = [...byKey.values()].find((p) => p.ymd === slot.ymd);
-    }
+function applyClaims(
+  slots: UpcomingBeatdown[],
+  claims: Array<Pick<CachedQClaim, "ymd" | "ao" | "qic" | "title">>
+): UpcomingBeatdown[] {
+  return slots.map((slot) => {
+    const hit =
+      claims.find(
+        (p) => p.ymd === slot.ymd && namesMatchAo(p.ao, slot.ao) && p.qic
+      ) || claims.find((p) => p.ymd === slot.ymd && p.qic);
     if (!hit) return slot;
-
     return {
       ...slot,
       qic: hit.qic || slot.qic,
@@ -242,10 +171,79 @@ export async function fetchUpcomingBeatdowns(options?: {
       source: hit.qic || hit.title ? ("merged" as const) : slot.source,
     };
   });
+}
+
+/**
+ * Next N beatdowns: AO calendar slots, enriched with Q/title from Slack
+ * (#sparta Paxminer posts + #q-schedule + preblasts) and the daily blob cache.
+ */
+export async function fetchUpcomingBeatdowns(options?: {
+  count?: number;
+  persist?: boolean;
+}): Promise<{
+  slots: UpcomingBeatdown[];
+  error?: string;
+  slackScheduleOk?: boolean;
+  cachedClaims?: number;
+}> {
+  const count = options?.count ?? 3;
+  const persist = options?.persist ?? false;
+  const base = computeUpcomingFromAos(count);
+  const cached = await loadCachedQs();
+  const notes: string[] = [];
+
+  const token = getToken();
+  if (!token) {
+    return {
+      slots: applyClaims(base, cached),
+      error:
+        "Slack is not configured — showing calendar schedule only (Q unknown).",
+      slackScheduleOk: false,
+      cachedClaims: cached.length,
+    };
+  }
+
+  const channelIds = channelIdsFromEnv();
+  let messages: SlackMessage[] = [];
+  const missing: string[] = [];
+
+  for (const channelId of channelIds) {
+    const result = await fetchChannelMessages(token, channelId, 150);
+    if (result.error === "not_in_channel") {
+      missing.push(channelId);
+      continue;
+    }
+    if (result.error) {
+      notes.push(`Slack ${channelId}: ${result.error}`);
+      continue;
+    }
+    messages = [...messages, ...result.messages];
+  }
+
+  if (missing.includes(SPARTA_CHANNEL_ID)) {
+    notes.push(
+      "Invite the site bot (@f3_lincoln_backblast_) to #sparta — that is where Paxminer posts Q sign-ups. #q-schedule is empty."
+    );
+  }
+
+  const { directory: fromApi } = await fetchSlackUserDirectory(token);
+  const learned = learnNamesFromBackblastMessages(messages);
+  const directory = buildUserDirectory(fromApi, learned);
+
+  const preblasts = collectPreblasts(messages, directory);
+  const liveClaims = claimsFromPreblasts(preblasts);
+  const mergedClaims = mergeQClaims(cached, liveClaims);
+
+  if (persist && liveClaims.length) {
+    const saved = await saveCachedQs(mergedClaims);
+    if (saved.error) notes.push(saved.error);
+  }
 
   return {
-    slots,
+    slots: applyClaims(base, [...liveClaims, ...mergedClaims]),
     error: notes.length ? notes.join(" ") : undefined,
-    slackScheduleOk: messages.length > 0 && !notes.some((n) => n.includes("Invite")),
+    slackScheduleOk:
+      messages.length > 0 && !missing.includes(SPARTA_CHANNEL_ID),
+    cachedClaims: mergedClaims.length,
   };
 }
