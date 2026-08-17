@@ -134,7 +134,8 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-gloom-border bg-gloom-deep/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 page-x py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <Link href="/" className="flex min-w-0 items-center gap-3" onClick={closeAll}>
+        <div className="flex min-w-0 flex-1 items-center gap-6">
+        <Link href="/" className="flex min-w-0 shrink-0 items-center gap-3" onClick={closeAll}>
           <Image
             src="/brand/F3Lincoln_Logo.png"
             alt="F3 Lincoln"
@@ -151,7 +152,7 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+        <nav className="hidden min-w-0 flex-1 items-center justify-start gap-0.5 lg:flex" aria-label="Primary">
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -211,6 +212,7 @@ export function Header() {
             Start Here
           </Link>
         </nav>
+        </div>
 
         <button
           type="button"
