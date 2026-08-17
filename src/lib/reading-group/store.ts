@@ -137,7 +137,8 @@ async function loadFromBlob(): Promise<ReadingGroupData | null> {
   } catch (e) {
     const msg = e instanceof Error ? e.message : "";
     if (/not found|404|BlobNotFound/i.test(msg)) return null;
-    throw e;
+    console.error("reading-group blob load failed", e);
+    return null;
   }
 }
 

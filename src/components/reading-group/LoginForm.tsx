@@ -1,11 +1,4 @@
-"use client";
-
-import { useActionState } from "react";
-import { loginAdmin } from "@/app/2nd-f/admin/actions";
-
-export function LoginForm() {
-  const [state, formAction, pending] = useActionState(loginAdmin, undefined);
-
+export function LoginForm({ error }: { error?: string }) {
   return (
     <div className="mx-auto max-w-md">
       <div className="card-panel p-6 sm:p-8">
@@ -14,9 +7,11 @@ export function LoginForm() {
           2nd F Admin
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
-          Reading Group calendar and book poll. Enter the password to continue.
+          Manage the Reading Group calendar and book poll. Password is the same
+          Gloom password used for PAX tools.
         </p>
-        <form action={formAction} className="mt-6 space-y-4">
+        <form action="/api/2nd-f/auth" method="post" className="mt-6 space-y-4">
+          <input type="hidden" name="intent" value="login" />
           <div>
             <label
               htmlFor="reading-group-password"
@@ -34,13 +29,13 @@ export function LoginForm() {
               required
             />
           </div>
-          {state?.error ? (
+          {error ? (
             <p className="text-sm text-f3-red" role="alert">
-              {state.error}
+              {error}
             </p>
           ) : null}
-          <button type="submit" className="btn btn-primary w-full" disabled={pending}>
-            {pending ? "Unlocking…" : "Unlock"}
+          <button type="submit" className="btn btn-primary w-full">
+            Unlock
           </button>
         </form>
       </div>

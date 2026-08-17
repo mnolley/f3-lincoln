@@ -53,6 +53,11 @@ export const secondFMenu: PaxLink[] = [
     href: "/2nd-f/reading-group",
     description: "This month’s book, upcoming meetings, and the book vote",
   },
+  {
+    label: "Admin",
+    href: "/2nd-f/admin",
+    description: "Manage the calendar and book poll",
+  },
 ];
 
 export type PaxLink = {

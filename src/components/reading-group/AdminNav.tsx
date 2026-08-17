@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { logoutAdmin } from "@/app/2nd-f/admin/actions";
 
 export function AdminNav({ current }: { current: "home" | "calendar" | "poll" }) {
   const items = [
-    { href: "/2nd-f/admin", label: "Overview", key: "home" as const },
-    { href: "/2nd-f/admin/calendar", label: "Manage Calendar", key: "calendar" as const },
-    { href: "/2nd-f/admin/poll", label: "Create / Edit Poll", key: "poll" as const },
+    { href: "/2nd-f/admin", label: "Manage All", key: "home" as const },
+    { href: "/2nd-f/admin/calendar", label: "Calendar", key: "calendar" as const },
+    { href: "/2nd-f/admin/poll", label: "Book Poll", key: "poll" as const },
   ];
 
   return (
@@ -23,7 +22,8 @@ export function AdminNav({ current }: { current: "home" | "calendar" | "poll" })
           </Link>
         ))}
       </nav>
-      <form action={logoutAdmin}>
+      <form action="/api/2nd-f/auth" method="post">
+        <input type="hidden" name="intent" value="logout" />
         <button type="submit" className="btn btn-ghost min-h-11 px-4 text-xs">
           Logout
         </button>
