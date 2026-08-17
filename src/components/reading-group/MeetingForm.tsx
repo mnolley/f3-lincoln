@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveMeetingAction } from "@/app/2nd-f/admin/actions";
+import { findBookCover } from "@/lib/reading-group/covers";
 import { currentYearMonth } from "@/lib/reading-group/dates";
 import type { Meeting } from "@/lib/reading-group/types";
 
@@ -32,11 +33,9 @@ export function MeetingForm({
       return;
     }
     setFindingCover(true);
-    setCoverStatus("Searching for a cover…");
+    setCoverStatus("Searching Open Library…");
     try {
-      const params = new URLSearchParams({ title, author });
-      const res = await fetch(`/api/2nd-f/cover?${params}`);
-      const data = (await res.json()) as { url?: string | null; error?: string };
+      const data = await findBookCover(title, author);
       const input = form.elements.namedItem("coverImage");
       if (data.url && input instanceof HTMLInputElement) {
         input.value = data.url;
