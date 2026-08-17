@@ -6,6 +6,7 @@ import { currentYearMonth } from "./dates";
 import type {
   Meeting,
   MeetingInput,
+  MonthDisplay,
   Poll,
   PollInput,
   PollResults,
@@ -105,6 +106,7 @@ function parsePoll(raw: unknown): Poll | null {
     status: status === "active" || status === "closed" || status === "draft" ? status : "draft",
     options,
     votes,
+    winnerOptionId: asString(raw.winnerOptionId),
   };
 }
 
@@ -228,6 +230,46 @@ export function activePoll(data: ReadingGroupData): Poll | undefined {
   return data.polls.find((p) => p.status === "active");
 }
 
+/** Poll that should be shown for a month until a winner is assigned. */
+export function pollForMonth(data: ReadingGroupData, month: string): Poll | undefined {
+  return data.polls.find(
+    (p) =>
+      p.targetMonth === month &&
+      !p.winnerOptionId &&
+      (p.status === "active" || p.status === "closed")
+  );
+}
+
+export function monthDisplay(data: ReadingGroupData, month: string): MonthDisplay {
+  return {
+    month,
+    meeting: data.meetings.find((m) => m.month === month),
+    poll: pollForMonth(data, month),
+  };
+}
+
+/** Hero month: featured meeting, else an active poll’s month, else this calendar month. */
+export function featuredDisplay(data: ReadingGroupData): MonthDisplay {
+  const featured = featuredMeeting(data);
+  const active = activePoll(data);
+  const month = featured?.month || active?.targetMonth || currentYearMonth();
+  return monthDisplay(data, month);
+}
+
+export function upcomingDisplays(data: ReadingGroupData): MonthDisplay[] {
+  const start = currentYearMonth();
+  const months = new Set<string>();
+  for (const meeting of data.meetings) {
+    if (meeting.month >= start) months.add(meeting.month);
+  }
+  for (const poll of data.polls) {
+    if (poll.targetMonth >= start && !poll.winnerOptionId && poll.status !== "draft") {
+      months.add(poll.targetMonth);
+    }
+  }
+  return [...months].sort().map((month) => monthDisplay(data, month));
+}
+
 export function tallyPoll(poll: Poll): PollResults {
   const n = poll.options.length;
   const byId = new Map(
@@ -342,50 +384,57 @@ function normalizePollOptions(input: PollInput["options"]) {
     .filter((opt) => opt.title);
 }
 
+function stubPoll(
+  id: string,
+  input: PollInput,
+  options: Poll["options"],
+  existing?: Poll
+): Poll {
+  return (
+    existing ?? {
+      id,
+      title: input.title,
+      targetMonth: input.targetMonth,
+      deadline: input.deadline,
+      status: input.status,
+      options,
+      votes: [],
+      winnerOptionId: "",
+    }
+  );
+}
+
 export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?: string }> {
   const options = normalizePollOptions(input.options);
   const id = input.id?.trim() || newId("poll");
   const data = await loadReadingGroup();
   const existing = data.polls.find((p) => p.id === id);
+  const month = input.targetMonth.trim();
+
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    return { poll: stubPoll(id, input, options, existing), error: "Assign this poll to a month." };
+  }
 
   if (options.length < 3 || options.length > 5) {
     return {
-      poll: existing ?? {
-        id,
-        title: input.title,
-        targetMonth: input.targetMonth,
-        deadline: input.deadline,
-        status: input.status,
-        options,
-        votes: [],
-      },
+      poll: stubPoll(id, input, options, existing),
       error: "Add 3 to 5 book options.",
     };
   }
 
   if (!input.title.trim()) {
-    return {
-      poll: existing ?? {
-        id,
-        title: "",
-        targetMonth: input.targetMonth,
-        deadline: input.deadline,
-        status: input.status,
-        options,
-        votes: [],
-      },
-      error: "Poll title is required.",
-    };
+    return { poll: stubPoll(id, input, options, existing), error: "Poll title is required." };
   }
 
   const poll: Poll = {
     id,
     title: input.title.trim(),
-    targetMonth: input.targetMonth.trim(),
+    targetMonth: month,
     deadline: input.deadline.trim(),
     status: input.status,
     options,
     votes: existing?.votes ?? [],
+    winnerOptionId: input.status === "active" ? "" : existing?.winnerOptionId ?? "",
   };
 
   const nextPolls = data.polls.filter((p) => p.id !== id);
@@ -398,6 +447,49 @@ export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?
 
   const error = (await saveReadingGroup({ ...data, polls: nextPolls })).error;
   return { poll, error };
+}
+
+export async function applyPollWinner(input: {
+  pollId: string;
+  optionId?: string;
+}): Promise<{ error?: string }> {
+  const data = await loadReadingGroup();
+  const poll = data.polls.find((p) => p.id === input.pollId);
+  if (!poll) return { error: "Poll not found." };
+  if (!/^\d{4}-\d{2}$/.test(poll.targetMonth)) {
+    return { error: "This poll is not assigned to a month." };
+  }
+
+  if (poll.status === "active") poll.status = "closed";
+
+  const results = tallyPoll(poll);
+  const optionId = input.optionId || results.tallies[0]?.optionId;
+  const option = poll.options.find((o) => o.id === optionId);
+  if (!option) return { error: "Pick a winning book." };
+
+  poll.winnerOptionId = option.id;
+
+  const existing = data.meetings.find((m) => m.month === poll.targetMonth);
+  const meeting: Meeting = {
+    id: existing?.id || newId("mtg"),
+    month: poll.targetMonth,
+    date: existing?.date ?? "",
+    bookTitle: option.title,
+    bookAuthor: option.author,
+    location: existing?.location ?? "",
+    bookQ: existing?.bookQ ?? "",
+    background: existing?.background ?? "",
+    coverImage: await resolveCoverImage(option.title, option.author, existing?.coverImage),
+    isFeatured: existing?.isFeatured ?? poll.targetMonth === currentYearMonth(),
+  };
+
+  const meetings = data.meetings.filter((m) => m.id !== meeting.id);
+  if (meeting.isFeatured) {
+    for (const other of meetings) other.isFeatured = false;
+  }
+  meetings.push(meeting);
+
+  return saveReadingGroup({ ...data, meetings });
 }
 
 export async function castVote(input: {

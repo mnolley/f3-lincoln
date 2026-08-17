@@ -35,6 +35,15 @@ export type Poll = {
   status: PollStatus;
   options: PollOption[];
   votes: PollVote[];
+  /** Set when an admin assigns the winner as that month’s book. */
+  winnerOptionId: string;
+};
+
+export type MonthDisplay = {
+  month: string;
+  meeting?: Meeting;
+  /** Active poll, or a closed poll that has not been assigned yet. */
+  poll?: Poll;
 };
 
 export type ReadingGroupData = {

@@ -11,6 +11,7 @@ import {
   sessionToken,
 } from "@/lib/reading-group/auth";
 import {
+  applyPollWinner,
   castVote,
   deleteMeeting,
   upsertMeeting,
@@ -134,13 +135,26 @@ export async function savePollAction(
   return { ok: true };
 }
 
-export async function votePollAction(
+export async function assignPollWinnerAction(
   _prev: { error?: string; ok?: boolean } | undefined,
   formData: FormData
 ): Promise<{ error?: string; ok?: boolean }> {
   const denied = await requireAdminAction();
   if (denied) return { error: denied };
 
+  const result = await applyPollWinner({
+    pollId: String(formData.get("pollId") ?? ""),
+    optionId: String(formData.get("optionId") ?? "").trim() || undefined,
+  });
+  if (result.error) return { error: result.error };
+  revalidateReadingGroup();
+  return { ok: true };
+}
+
+export async function votePollAction(
+  _prev: { error?: string; ok?: boolean } | undefined,
+  formData: FormData
+): Promise<{ error?: string; ok?: boolean }> {
   const pollId = String(formData.get("pollId") ?? "");
   const optionIds = formData.getAll("optionId").map((v) => String(v));
   const ranking = optionIds

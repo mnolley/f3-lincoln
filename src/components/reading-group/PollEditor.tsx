@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { savePollAction } from "@/app/2nd-f/admin/actions";
 import { formatTargetMonth } from "@/lib/reading-group/dates";
 import type { Poll, PollResults } from "@/lib/reading-group/types";
+import { AssignWinner } from "./AssignWinner";
 import { PollResultsPanel } from "./PollResults";
 
 const EMPTY_OPTIONS = [
@@ -121,12 +122,13 @@ export function PollEditor({
                   htmlFor="targetMonth"
                   className="mb-1.5 block font-display text-xs font-bold uppercase tracking-wide text-ink-dim"
                 >
-                  Target month
+                  Assigned month
                 </label>
                 <input
                   id="targetMonth"
                   name="targetMonth"
                   type="month"
+                  required
                   className="field-input"
                   defaultValue={selected?.targetMonth ?? ""}
                 />
@@ -166,7 +168,8 @@ export function PollEditor({
                 <option value="closed">Closed</option>
               </select>
               <p className="mt-1 text-xs text-ink-dim">
-                Activating this poll closes any other active poll.
+                An active poll shows on that month’s public page until you close it and assign
+                the winner. Activating this poll closes any other open poll.
               </p>
             </div>
 
@@ -242,6 +245,10 @@ export function PollEditor({
             <div className="mt-4">
               <PollResultsPanel results={resultsById[selected.id] ?? { voteCount: 0, tallies: [] }} />
             </div>
+            <AssignWinner
+              poll={selected}
+              results={resultsById[selected.id] ?? { voteCount: 0, tallies: [] }}
+            />
           </div>
         ) : null}
       </div>

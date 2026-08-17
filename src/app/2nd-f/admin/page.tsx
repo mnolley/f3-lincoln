@@ -49,7 +49,7 @@ export default async function AdminLandingPage({
     <PageShell
       eyebrow="2nd F · Admin"
       title="Manage Reading Group"
-      intro="Add and edit meetings, feature this month’s book, and run the book poll from this page."
+      intro="Assign each poll to a month. While it is open it shows on that month’s public page. After you close it, assign the winner as the book."
     >
       <AdminNav current="home" />
 
