@@ -151,7 +151,7 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
           {nav.map((item) => (
             <Link
               key={item.href}
@@ -214,7 +214,7 @@ export function Header() {
 
         <button
           type="button"
-          className="btn btn-ghost relative z-10 min-h-11 px-3 xl:hidden"
+          className="relative z-10 inline-flex min-h-11 items-center justify-center rounded border-2 border-gloom-border px-3 font-display text-sm font-bold uppercase tracking-[0.06em] text-ink hover:border-f3-red hover:text-white lg:hidden"
           aria-expanded={open}
           aria-controls={menuId}
           aria-label={open ? "Close menu" : "Open menu"}
@@ -227,7 +227,7 @@ export function Header() {
       {open ? (
         <nav
           id={menuId}
-          className="border-t border-gloom-border bg-gloom page-x py-3 xl:hidden safe-bottom"
+          className="border-t border-gloom-border bg-gloom page-x py-3 lg:hidden safe-bottom"
           aria-label="Mobile"
         >
           <ul className="flex flex-col gap-1">
