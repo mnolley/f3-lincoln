@@ -4,6 +4,7 @@ import { PageShell } from "@/components/PageShell";
 import { CoverImage } from "@/components/reading-group/CoverImage";
 import { ScheduleTable } from "@/components/reading-group/ScheduleTable";
 import { SlackCta } from "@/components/SlackCta";
+import { resolveCoverImage } from "@/lib/reading-group/covers";
 import { formatMeetingDate } from "@/lib/reading-group/dates";
 import { featuredMeeting, loadReadingGroup, upcomingMeetings } from "@/lib/reading-group/store";
 
@@ -19,6 +20,9 @@ export default async function ReadingGroupPage() {
   const data = await loadReadingGroup();
   const featured = featuredMeeting(data);
   const upcoming = upcomingMeetings(data);
+  const featuredCover = featured
+    ? await resolveCoverImage(featured.bookTitle, featured.bookAuthor, featured.coverImage)
+    : "";
 
   return (
     <PageShell
@@ -43,9 +47,9 @@ export default async function ReadingGroupPage() {
           <section className="card-panel overflow-hidden border-f3-red/40">
             <div className="grid gap-0 lg:grid-cols-[220px_1fr]">
               <div className="flex items-center justify-center bg-gloom-panel p-6">
-                {featured.coverImage ? (
+                {featuredCover ? (
                   <CoverImage
-                    src={featured.coverImage}
+                    src={featuredCover}
                     alt={`Cover of ${featured.bookTitle}`}
                     className="h-64 w-auto max-w-full object-contain shadow-lg shadow-black/40"
                   />
@@ -64,9 +68,8 @@ export default async function ReadingGroupPage() {
                   <p className="mt-1 text-lg text-ink-muted">{featured.bookAuthor}</p>
                 ) : null}
 
-                <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+                <dl className="mt-5 grid gap-3 sm:grid-cols-2">
                   <Fact label="When" value={formatMeetingDate(featured.date)} />
-                  <Fact label="Where" value={featured.location || "TBD"} />
                   <Fact label="Book Q" value={featured.bookQ || "TBD"} />
                 </dl>
 
@@ -91,17 +94,20 @@ export default async function ReadingGroupPage() {
             Upcoming schedule
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            Future meetings, locations, and who is Q&apos;ing the discussion. Dates can shift —
-            Slack is the last word if weather or life happens.
+            Future meetings and who is Q&apos;ing the discussion. Details live in Slack if
+            weather or life happens.
           </p>
           <div className="card-panel mt-5">
-            <ScheduleTable meetings={upcoming} empty="No additional meetings on the board yet." />
+            <ScheduleTable
+              meetings={upcoming}
+              empty="No additional meetings on the board yet."
+            />
           </div>
         </section>
 
         <SlackCta
           label="Talk books in Slack"
-          description="Pre-reads, location changes, and the next book vote live with the rest of the pack. Ask for the 2nd F / reading-group channel after you join."
+          description="Pre-reads, meetup details, and the next book vote live with the rest of the pack. Ask for the 2nd F / reading-group channel after you join."
         />
 
         <p className="text-center text-sm text-ink-dim">

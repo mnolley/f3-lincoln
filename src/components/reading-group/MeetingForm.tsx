@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { saveMeetingAction } from "@/app/2nd-f/admin/actions";
 import type { Meeting } from "@/lib/reading-group/types";
 
@@ -12,13 +12,45 @@ export function MeetingForm({
   onSaved?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(saveMeetingAction, undefined);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [coverStatus, setCoverStatus] = useState("");
+  const [findingCover, setFindingCover] = useState(false);
 
   useEffect(() => {
     if (state?.ok) onSaved?.();
   }, [state, onSaved]);
 
+  async function findCover() {
+    const form = formRef.current;
+    if (!form) return;
+    const title = String(new FormData(form).get("bookTitle") ?? "").trim();
+    const author = String(new FormData(form).get("bookAuthor") ?? "").trim();
+    if (!title) {
+      setCoverStatus("Enter a book title first.");
+      return;
+    }
+    setFindingCover(true);
+    setCoverStatus("Searching Open Library…");
+    try {
+      const params = new URLSearchParams({ title, author });
+      const res = await fetch(`/api/2nd-f/cover?${params}`);
+      const data = (await res.json()) as { url?: string | null; error?: string };
+      const input = form.elements.namedItem("coverImage");
+      if (data.url && input instanceof HTMLInputElement) {
+        input.value = data.url;
+        setCoverStatus("Cover found.");
+      } else {
+        setCoverStatus(data.error || "No cover found on Open Library.");
+      }
+    } catch {
+      setCoverStatus("Could not reach Open Library.");
+    } finally {
+      setFindingCover(false);
+    }
+  }
+
   return (
-    <form action={formAction} className="space-y-4">
+    <form ref={formRef} action={formAction} className="space-y-4">
       {meeting?.id ? <input type="hidden" name="id" value={meeting.id} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -63,7 +95,7 @@ export function MeetingForm({
         </Field>
       </div>
 
-      <Field label="Location" htmlFor="location">
+      <Field label="Location (admin only — not shown publicly)" htmlFor="location">
         <input
           id="location"
           name="location"
@@ -73,16 +105,32 @@ export function MeetingForm({
         />
       </Field>
 
-      <Field label="Cover image URL (optional)" htmlFor="coverImage">
-        <input
-          id="coverImage"
-          name="coverImage"
-          type="url"
-          className="field-input"
-          defaultValue={meeting?.coverImage ?? ""}
-          placeholder="https://…"
-        />
-      </Field>
+      <div>
+        <Field label="Cover image URL (optional)" htmlFor="coverImage">
+          <input
+            id="coverImage"
+            name="coverImage"
+            type="url"
+            className="field-input"
+            defaultValue={meeting?.coverImage ?? ""}
+            placeholder="Leave blank to fetch from Open Library"
+          />
+        </Field>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="btn btn-ghost min-h-10 px-3 text-xs"
+            onClick={findCover}
+            disabled={findingCover}
+          >
+            {findingCover ? "Finding…" : "Find cover"}
+          </button>
+          {coverStatus ? <p className="text-xs text-ink-dim">{coverStatus}</p> : null}
+        </div>
+        <p className="mt-1 text-xs text-ink-dim">
+          Covers come from Open Library. Saving a meeting with a blank URL also auto-fills one.
+        </p>
+      </div>
 
       <Field label="Background for the month" htmlFor="background">
         <textarea

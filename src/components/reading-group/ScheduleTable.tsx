@@ -4,9 +4,11 @@ import type { Meeting } from "@/lib/reading-group/types";
 export function ScheduleTable({
   meetings,
   empty = "No upcoming meetings yet.",
+  showLocation = false,
 }: {
   meetings: Meeting[];
   empty?: string;
+  showLocation?: boolean;
 }) {
   if (!meetings.length) {
     return <p className="text-sm text-ink-dim">{empty}</p>;
@@ -14,12 +16,12 @@ export function ScheduleTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] text-left text-sm">
+      <table className={`w-full text-left text-sm ${showLocation ? "min-w-[36rem]" : "min-w-[28rem]"}`}>
         <thead>
           <tr className="border-b border-gloom-border font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink-dim">
             <th className="px-3 py-3">Date</th>
             <th className="px-3 py-3">Book</th>
-            <th className="px-3 py-3">Location</th>
+            {showLocation ? <th className="px-3 py-3">Location</th> : null}
             <th className="px-3 py-3">Book Q</th>
           </tr>
         </thead>
@@ -40,7 +42,9 @@ export function ScheduleTable({
                   <div className="text-xs text-ink-dim">{meeting.bookAuthor}</div>
                 ) : null}
               </td>
-              <td className="px-3 py-3 align-top text-ink-muted">{meeting.location || "—"}</td>
+              {showLocation ? (
+                <td className="px-3 py-3 align-top text-ink-muted">{meeting.location || "—"}</td>
+              ) : null}
               <td className="px-3 py-3 align-top text-ink-muted">{meeting.bookQ || "TBD"}</td>
             </tr>
           ))}

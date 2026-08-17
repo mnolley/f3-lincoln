@@ -1,6 +1,7 @@
 import { get, put } from "@vercel/blob";
 import { promises as fs } from "fs";
 import path from "path";
+import { resolveCoverImage } from "./covers";
 import type {
   Meeting,
   MeetingInput,
@@ -272,7 +273,11 @@ export async function upsertMeeting(
     location: input.location.trim(),
     bookQ: input.bookQ.trim(),
     background: input.background.trim(),
-    coverImage: input.coverImage.trim(),
+    coverImage: await resolveCoverImage(
+      input.bookTitle,
+      input.bookAuthor,
+      input.coverImage
+    ),
     isFeatured: Boolean(input.isFeatured),
   };
 
