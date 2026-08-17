@@ -17,6 +17,16 @@ export function Footer() {
         <div>
           <div className="section-label">Navigate</div>
           <ul className="mt-3 space-y-2">
+            <li>
+              <Link href="/" className="text-sm text-ink-muted hover:text-white">
+                Home
+              </Link>
+            </li>
+            <li>
+              <Link href="/new" className="text-sm text-ink-muted hover:text-white">
+                Start Here
+              </Link>
+            </li>
             {nav.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-sm text-ink-muted hover:text-white">

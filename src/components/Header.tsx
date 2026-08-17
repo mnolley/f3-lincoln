@@ -2,30 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { nav, paxMenu, secondFMenu, site, type PaxLink } from "@/lib/site";
-
-function NavLink({
-  href,
-  children,
-  onClick,
-  className = "",
-}: {
-  href: string;
-  children: React.ReactNode;
-  onClick?: () => void;
-  className?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      onClick={onClick}
-      className={`rounded px-3 py-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-ink-muted hover:bg-gloom hover:text-white ${className}`}
-    >
-      {children}
-    </Link>
-  );
-}
 
 function PaxItem({
   link,
@@ -73,30 +51,26 @@ function PaxItem({
   );
 }
 
-export function Header() {
+function DesktopDropdown({
+  label,
+  eyebrow,
+  blurb,
+  children,
+}: {
+  label: string;
+  eyebrow: string;
+  blurb: string;
+  children: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
-  const [paxOpen, setPaxOpen] = useState(false);
-  const [secondFOpen, setSecondFOpen] = useState(false);
-  const [mobilePaxOpen, setMobilePaxOpen] = useState(false);
-  const [mobileSecondFOpen, setMobileSecondFOpen] = useState(false);
-  const paxRef = useRef<HTMLDivElement>(null);
-  const secondFRef = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
-      if (!paxRef.current?.contains(e.target as Node)) {
-        setPaxOpen(false);
-      }
-      if (!secondFRef.current?.contains(e.target as Node)) {
-        setSecondFOpen(false);
-      }
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setPaxOpen(false);
-        setSecondFOpen(false);
-        setOpen(false);
-      }
+      if (e.key === "Escape") setOpen(false);
     }
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
@@ -106,10 +80,53 @@ export function Header() {
     };
   }, []);
 
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        className={`rounded px-3 py-2 font-display text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
+          open ? "bg-gloom text-white" : "text-ink-muted hover:bg-gloom hover:text-white"
+        }`}
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen((v) => !v)}
+      >
+        {label} ▾
+      </button>
+      {open ? (
+        <div
+          className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gloom-border bg-gloom shadow-2xl shadow-black/50"
+          role="menu"
+        >
+          <div className="border-b border-gloom-border bg-gloom-panel px-4 py-3">
+            <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-f3-red">
+              {eyebrow}
+            </p>
+            <p className="mt-1 text-xs text-ink-dim">{blurb}</p>
+          </div>
+          <div onClick={() => setOpen(false)}>{children}</div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function Header() {
+  const [open, setOpen] = useState(false);
+  const [mobileSecondFOpen, setMobileSecondFOpen] = useState(false);
+  const [mobilePaxOpen, setMobilePaxOpen] = useState(false);
+  const menuId = useId();
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   const closeAll = () => {
     setOpen(false);
-    setPaxOpen(false);
-    setSecondFOpen(false);
     setMobilePaxOpen(false);
     setMobileSecondFOpen(false);
   };
@@ -134,117 +151,61 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-0.5 lg:flex">
+        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Primary">
           {nav.map((item) => (
-            <NavLink key={item.href} href={item.href}>
+            <Link
+              key={item.href}
+              href={item.href}
+              className="rounded px-3 py-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-ink-muted hover:bg-gloom hover:text-white"
+            >
               {item.label}
-            </NavLink>
+            </Link>
           ))}
 
-          <div className="relative" ref={secondFRef}>
-            <button
-              type="button"
-              className={`rounded px-3 py-2 font-display text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
-                secondFOpen
-                  ? "bg-gloom text-white"
-                  : "text-ink-muted hover:bg-gloom hover:text-white"
-              }`}
-              aria-expanded={secondFOpen}
-              aria-haspopup="true"
-              onClick={() => {
-                setSecondFOpen((v) => !v);
-                setPaxOpen(false);
-              }}
-            >
-              2nd F ▾
-            </button>
+          <DesktopDropdown
+            label="2nd F"
+            eyebrow="Fellowship"
+            blurb="Off the asphalt — books, beers, and brotherhood"
+          >
+            <div className="p-2">
+              {secondFMenu.map((link) => (
+                <PaxItem key={link.href + link.label} link={link} />
+              ))}
+            </div>
+          </DesktopDropdown>
 
-            {secondFOpen ? (
-              <div
-                className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gloom-border bg-gloom shadow-2xl shadow-black/50"
-                role="menu"
-              >
-                <div className="border-b border-gloom-border bg-gloom-panel px-4 py-3">
-                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-f3-red">
-                    Fellowship
+          <DesktopDropdown
+            label="Pax"
+            eyebrow="Pax Menu"
+            blurb="Tools for HIMs — Lincoln + Nation resources"
+          >
+            <div className="max-h-[min(70vh,32rem)] overflow-y-auto p-2">
+              {paxMenu.map((group) => (
+                <div key={group.title} className="mb-2 last:mb-0">
+                  <p className="px-3 py-1.5 font-display text-[10px] font-bold uppercase tracking-[0.16em] text-ink-dim">
+                    {group.title}
                   </p>
-                  <p className="mt-1 text-xs text-ink-dim">
-                    Off the asphalt — books, beers, and brotherhood
-                  </p>
-                </div>
-                <div className="p-2">
-                  {secondFMenu.map((link) => (
-                    <PaxItem
-                      key={link.href + link.label}
-                      link={link}
-                      onNavigate={() => setSecondFOpen(false)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {/* Pax dropdown — F3 Omaha–style resource hub */}
-          <div className="relative" ref={paxRef}>
-            <button
-              type="button"
-              className={`rounded px-3 py-2 font-display text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
-                paxOpen
-                  ? "bg-gloom text-white"
-                  : "text-ink-muted hover:bg-gloom hover:text-white"
-              }`}
-              aria-expanded={paxOpen}
-              aria-haspopup="true"
-              onClick={() => {
-                setPaxOpen((v) => !v);
-                setSecondFOpen(false);
-              }}
-            >
-              Pax ▾
-            </button>
-
-            {paxOpen ? (
-              <div
-                className="absolute right-0 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gloom-border bg-gloom shadow-2xl shadow-black/50"
-                role="menu"
-              >
-                <div className="border-b border-gloom-border bg-gloom-panel px-4 py-3">
-                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-f3-red">
-                    Pax Menu
-                  </p>
-                  <p className="mt-1 text-xs text-ink-dim">
-                    Tools for HIMs — Lincoln + Nation resources
-                  </p>
-                </div>
-                <div className="max-h-[min(70vh,32rem)] overflow-y-auto p-2">
-                  {paxMenu.map((group) => (
-                    <div key={group.title} className="mb-2 last:mb-0">
-                      <p className="px-3 py-1.5 font-display text-[10px] font-bold uppercase tracking-[0.16em] text-ink-dim">
-                        {group.title}
-                      </p>
-                      <div className="space-y-0.5">
-                        {group.links.map((link) => (
-                          <PaxItem
-                            key={link.href + link.label}
-                            link={link}
-                            onNavigate={() => setPaxOpen(false)}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {site.slackUrl ? (
-                  <div className="border-t border-gloom-border p-3">
-                    <a href={site.slackUrl} className="btn btn-primary w-full" target="_blank" rel="noreferrer">
-                      {site.slackLabel}
-                    </a>
+                  <div className="space-y-0.5">
+                    {group.links.map((link) => (
+                      <PaxItem key={link.href + link.label} link={link} />
+                    ))}
                   </div>
-                ) : null}
+                </div>
+              ))}
+            </div>
+            {site.slackUrl ? (
+              <div className="border-t border-gloom-border p-3">
+                <a
+                  href={site.slackUrl}
+                  className="btn btn-primary w-full"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {site.slackLabel}
+                </a>
               </div>
             ) : null}
-          </div>
+          </DesktopDropdown>
 
           <Link href="/new" className="btn btn-primary ml-2">
             Start Here
@@ -253,9 +214,10 @@ export function Header() {
 
         <button
           type="button"
-          className="btn btn-ghost min-h-11 px-3 lg:hidden"
+          className="btn btn-ghost relative z-10 min-h-11 px-3 xl:hidden"
           aria-expanded={open}
-          aria-label="Toggle menu"
+          aria-controls={menuId}
+          aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen((v) => !v)}
         >
           {open ? "Close" : "Menu"}
@@ -263,7 +225,11 @@ export function Header() {
       </div>
 
       {open ? (
-        <nav className="border-t border-gloom-border bg-gloom page-x py-3 lg:hidden safe-bottom">
+        <nav
+          id={menuId}
+          className="border-t border-gloom-border bg-gloom page-x py-3 xl:hidden safe-bottom"
+          aria-label="Mobile"
+        >
           <ul className="flex flex-col gap-1">
             {nav.map((item) => (
               <li key={item.href}>
@@ -334,7 +300,7 @@ export function Header() {
 
             <li className="pt-2">
               <Link href="/new" className="btn btn-primary w-full" onClick={closeAll}>
-                New to F3? Start Here
+                Start Here
               </Link>
             </li>
           </ul>

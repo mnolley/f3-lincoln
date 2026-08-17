@@ -37,11 +37,9 @@ export const site = {
 export const disclaimerNotice =
   "F3 Lincoln, (“F3”) is a peer-led, zero-cost non-profit workout group. F3 makes no representations with regard to the skill level of workout leaders, the safety of the exercises performed during workouts or the hazardousness of the premises upon which workouts are conducted. The men who lead F3 workouts are not paid to do so and no representations of any kind are made by F3 about their skill level. The premises upon which F3 workouts are conducted are not owned or maintained by F3. F3 makes no representations of any kind regarding their safety. Although F3 workouts vary widely in intensity, all F3 workouts tend to be rigorous and are undertaken upon uneven ground during periods of limited visibility. Therefore, there are certain dangers inherent in participating in an F3 workout. Participants must be 18 or older and are assumed to have made their own reasonable decision as to whether they should so participate. Participants under 18 must be accompanied by a father or male legal guardian. F3 disclaims any and all responsibility for any individual’s decision to participate in an F3 workout. By participating in an F3 workout, an individual assumes the risks inherent in doing so. This Disclaimer and Notice is made by F3 on its own behalf and on the behalf and for the benefit of any person leading an F3 workout and/or otherwise acting for the benefit of F3.";
 
-/** Primary nav — always visible */
+/** Primary nav — logo is Home; Start Here is the /new CTA in the header */
 export const nav = [
-  { href: "/", label: "Home" },
-  { href: "/new", label: "New Here" },
-  { href: "/locations", label: "Schedule & Locations" },
+  { href: "/locations", label: "Schedule" },
   { href: "/leadership", label: "Leadership" },
   { href: "/backblasts", label: "Backblasts" },
 ] as const;
