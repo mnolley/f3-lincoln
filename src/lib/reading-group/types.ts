@@ -1,0 +1,66 @@
+export type Meeting = {
+  id: string;
+  date: string;
+  bookTitle: string;
+  bookAuthor: string;
+  location: string;
+  bookQ: string;
+  background: string;
+  coverImage: string;
+  isFeatured: boolean;
+};
+
+export type PollOption = {
+  id: string;
+  title: string;
+  author: string;
+};
+
+export type PollStatus = "draft" | "active" | "closed";
+
+/** One ballot. `ranking` is option ids in preference order (index 0 = 1st choice). */
+export type PollVote = {
+  ranking: string[];
+  voterKey?: string;
+};
+
+export type Poll = {
+  id: string;
+  title: string;
+  targetMonth: string;
+  deadline: string;
+  status: PollStatus;
+  options: PollOption[];
+  votes: PollVote[];
+};
+
+export type ReadingGroupData = {
+  meetings: Meeting[];
+  polls: Poll[];
+};
+
+export type MeetingInput = Omit<Meeting, "id"> & { id?: string };
+
+export type PollInput = {
+  id?: string;
+  title: string;
+  targetMonth: string;
+  deadline: string;
+  status: PollStatus;
+  options: { id?: string; title: string; author: string }[];
+};
+
+export type OptionTally = {
+  optionId: string;
+  title: string;
+  author: string;
+  firstPlace: number;
+  bordaPoints: number;
+  rankSum: number;
+  averageRank: number | null;
+};
+
+export type PollResults = {
+  voteCount: number;
+  tallies: OptionTally[];
+};

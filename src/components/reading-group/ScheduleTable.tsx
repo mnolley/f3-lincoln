@@ -1,0 +1,51 @@
+import { formatMeetingDate } from "@/lib/reading-group/dates";
+import type { Meeting } from "@/lib/reading-group/types";
+
+export function ScheduleTable({
+  meetings,
+  empty = "No upcoming meetings yet.",
+}: {
+  meetings: Meeting[];
+  empty?: string;
+}) {
+  if (!meetings.length) {
+    return <p className="text-sm text-ink-dim">{empty}</p>;
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[36rem] text-left text-sm">
+        <thead>
+          <tr className="border-b border-gloom-border font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink-dim">
+            <th className="px-3 py-3">Date</th>
+            <th className="px-3 py-3">Book</th>
+            <th className="px-3 py-3">Location</th>
+            <th className="px-3 py-3">Book Q</th>
+          </tr>
+        </thead>
+        <tbody>
+          {meetings.map((meeting) => (
+            <tr key={meeting.id} className="border-b border-gloom-border/70 last:border-0">
+              <td className="px-3 py-3 align-top text-ink">
+                {formatMeetingDate(meeting.date, "short")}
+                {meeting.isFeatured ? (
+                  <span className="mt-1 block font-display text-[10px] font-bold uppercase tracking-wide text-f3-red">
+                    This month
+                  </span>
+                ) : null}
+              </td>
+              <td className="px-3 py-3 align-top">
+                <div className="font-medium text-white">{meeting.bookTitle}</div>
+                {meeting.bookAuthor ? (
+                  <div className="text-xs text-ink-dim">{meeting.bookAuthor}</div>
+                ) : null}
+              </td>
+              <td className="px-3 py-3 align-top text-ink-muted">{meeting.location || "—"}</td>
+              <td className="px-3 py-3 align-top text-ink-muted">{meeting.bookQ || "TBD"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

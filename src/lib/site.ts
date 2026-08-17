@@ -46,6 +46,15 @@ export const nav = [
   { href: "/backblasts", label: "Backblasts" },
 ] as const;
 
+/** 2nd F (Fellowship) dropdown */
+export const secondFMenu: PaxLink[] = [
+  {
+    label: "Reading Group",
+    href: "/2nd-f/reading-group",
+    description: "This month’s book, upcoming meetings, and the book vote",
+  },
+];
+
 export type PaxLink = {
   label: string;
   href: string;

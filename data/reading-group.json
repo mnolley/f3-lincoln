@@ -1,0 +1,69 @@
+{
+  "meetings": [
+    {
+      "id": "mtg_2026_08",
+      "date": "2026-08-20",
+      "bookTitle": "Extreme Ownership",
+      "bookAuthor": "Jocko Willink & Leif Babin",
+      "location": "Zipline Brewing Co. — 2100 Magnum Cir, Lincoln",
+      "bookQ": "Gandalf",
+      "background": "August is about owning the mission. We are working through Extreme Ownership — how leaders take responsibility, communicate intent, and keep the pack moving when the plan meets reality.",
+      "coverImage": "https://covers.openlibrary.org/b/isbn/9781250067050-L.jpg",
+      "isFeatured": true
+    },
+    {
+      "id": "mtg_2026_09",
+      "date": "2026-09-17",
+      "bookTitle": "Can't Hurt Me",
+      "bookAuthor": "David Goggins",
+      "location": "Code Beer Co. — 200 S 21st St, Lincoln",
+      "bookQ": "TBD",
+      "background": "September leans into the 40% rule and calling yourself out. Bring a story from the gloom where you wanted to quit and did not.",
+      "coverImage": "https://covers.openlibrary.org/b/isbn/9781544512273-L.jpg",
+      "isFeatured": false
+    },
+    {
+      "id": "mtg_2026_10",
+      "date": "2026-10-15",
+      "bookTitle": "Man's Search for Meaning",
+      "bookAuthor": "Viktor E. Frankl",
+      "location": "Piedmont Park pavilion — 70th & A, Lincoln",
+      "bookQ": "TBD",
+      "background": "October is the 3rd F crossover month: purpose, suffering, and what we choose when we cannot choose the circumstances.",
+      "coverImage": "https://covers.openlibrary.org/b/isbn/9780807014271-L.jpg",
+      "isFeatured": false
+    }
+  ],
+  "polls": [
+    {
+      "id": "poll_2026_11",
+      "title": "November Book Vote",
+      "targetMonth": "2026-11",
+      "deadline": "2026-10-01",
+      "status": "active",
+      "options": [
+        {
+          "id": "1",
+          "title": "Q Source",
+          "author": "Dredd"
+        },
+        {
+          "id": "2",
+          "title": "Atomic Habits",
+          "author": "James Clear"
+        },
+        {
+          "id": "3",
+          "title": "The Dichotomy of Leadership",
+          "author": "Jocko Willink & Leif Babin"
+        },
+        {
+          "id": "4",
+          "title": "The Obstacle Is the Way",
+          "author": "Ryan Holiday"
+        }
+      ],
+      "votes": []
+    }
+  ]
+}

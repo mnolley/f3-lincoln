@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { nav, paxMenu, site, type PaxLink } from "@/lib/site";
+import { nav, paxMenu, secondFMenu, site, type PaxLink } from "@/lib/site";
 
 function NavLink({
   href,
@@ -76,18 +76,25 @@ function PaxItem({
 export function Header() {
   const [open, setOpen] = useState(false);
   const [paxOpen, setPaxOpen] = useState(false);
+  const [secondFOpen, setSecondFOpen] = useState(false);
   const [mobilePaxOpen, setMobilePaxOpen] = useState(false);
+  const [mobileSecondFOpen, setMobileSecondFOpen] = useState(false);
   const paxRef = useRef<HTMLDivElement>(null);
+  const secondFRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
       if (!paxRef.current?.contains(e.target as Node)) {
         setPaxOpen(false);
       }
+      if (!secondFRef.current?.contains(e.target as Node)) {
+        setSecondFOpen(false);
+      }
     }
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setPaxOpen(false);
+        setSecondFOpen(false);
         setOpen(false);
       }
     }
@@ -102,7 +109,9 @@ export function Header() {
   const closeAll = () => {
     setOpen(false);
     setPaxOpen(false);
+    setSecondFOpen(false);
     setMobilePaxOpen(false);
+    setMobileSecondFOpen(false);
   };
 
   return (
@@ -132,6 +141,50 @@ export function Header() {
             </NavLink>
           ))}
 
+          <div className="relative" ref={secondFRef}>
+            <button
+              type="button"
+              className={`rounded px-3 py-2 font-display text-xs font-bold uppercase tracking-[0.12em] transition-colors ${
+                secondFOpen
+                  ? "bg-gloom text-white"
+                  : "text-ink-muted hover:bg-gloom hover:text-white"
+              }`}
+              aria-expanded={secondFOpen}
+              aria-haspopup="true"
+              onClick={() => {
+                setSecondFOpen((v) => !v);
+                setPaxOpen(false);
+              }}
+            >
+              2nd F ▾
+            </button>
+
+            {secondFOpen ? (
+              <div
+                className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-gloom-border bg-gloom shadow-2xl shadow-black/50"
+                role="menu"
+              >
+                <div className="border-b border-gloom-border bg-gloom-panel px-4 py-3">
+                  <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-f3-red">
+                    Fellowship
+                  </p>
+                  <p className="mt-1 text-xs text-ink-dim">
+                    Off the asphalt — books, beers, and brotherhood
+                  </p>
+                </div>
+                <div className="p-2">
+                  {secondFMenu.map((link) => (
+                    <PaxItem
+                      key={link.href + link.label}
+                      link={link}
+                      onNavigate={() => setSecondFOpen(false)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
           {/* Pax dropdown — F3 Omaha–style resource hub */}
           <div className="relative" ref={paxRef}>
             <button
@@ -143,7 +196,10 @@ export function Header() {
               }`}
               aria-expanded={paxOpen}
               aria-haspopup="true"
-              onClick={() => setPaxOpen((v) => !v)}
+              onClick={() => {
+                setPaxOpen((v) => !v);
+                setSecondFOpen(false);
+              }}
             >
               Pax ▾
             </button>
@@ -220,6 +276,29 @@ export function Header() {
                 </Link>
               </li>
             ))}
+
+            <li>
+              <button
+                type="button"
+                className="flex w-full items-center justify-between rounded px-3 py-3 font-display text-sm font-bold uppercase tracking-[0.12em] text-ink hover:bg-gloom-deep"
+                aria-expanded={mobileSecondFOpen}
+                onClick={() => setMobileSecondFOpen((v) => !v)}
+              >
+                <span>2nd F</span>
+                <span className="text-ink-dim">{mobileSecondFOpen ? "−" : "+"}</span>
+              </button>
+              {mobileSecondFOpen ? (
+                <div className="mb-2 ml-2 space-y-0.5 border-l-2 border-f3-red/40 pl-3">
+                  {secondFMenu.map((link) => (
+                    <PaxItem
+                      key={link.href + link.label}
+                      link={link}
+                      onNavigate={closeAll}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </li>
 
             <li>
               <button

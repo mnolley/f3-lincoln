@@ -1,0 +1,409 @@
+import { get, put } from "@vercel/blob";
+import { promises as fs } from "fs";
+import path from "path";
+import type {
+  Meeting,
+  MeetingInput,
+  Poll,
+  PollInput,
+  PollResults,
+  PollVote,
+  ReadingGroupData,
+} from "./types";
+
+const BLOB_PATH = "reading-group/data.json";
+const LOCAL_PATH = path.join(process.cwd(), "data", "reading-group.json");
+
+function isBlobConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+}
+
+function emptyData(): ReadingGroupData {
+  return { meetings: [], polls: [] };
+}
+
+export function newId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function asBoolean(value: unknown): boolean {
+  return value === true;
+}
+
+function parseMeeting(raw: unknown): Meeting | null {
+  if (!isRecord(raw) || !asString(raw.id) || !asString(raw.date)) return null;
+  return {
+    id: asString(raw.id),
+    date: asString(raw.date),
+    bookTitle: asString(raw.bookTitle),
+    bookAuthor: asString(raw.bookAuthor),
+    location: asString(raw.location),
+    bookQ: asString(raw.bookQ),
+    background: asString(raw.background),
+    coverImage: asString(raw.coverImage),
+    isFeatured: asBoolean(raw.isFeatured),
+  };
+}
+
+function parseVote(raw: unknown): PollVote | null {
+  if (!isRecord(raw)) return null;
+
+  let ranking: string[] = [];
+  if (Array.isArray(raw.ranking)) {
+    ranking = raw.ranking.map((id) => String(id)).filter(Boolean);
+  } else if (Array.isArray(raw.rankings)) {
+    ranking = raw.rankings
+      .filter(isRecord)
+      .map((r) => ({ optionId: asString(r.optionId), rank: Number(r.rank) }))
+      .filter((r) => r.optionId && Number.isFinite(r.rank))
+      .sort((a, b) => a.rank - b.rank)
+      .map((r) => r.optionId);
+  }
+
+  if (!ranking.length) return null;
+  const voterKey = asString(raw.voterKey);
+  return voterKey ? { ranking, voterKey } : { ranking };
+}
+
+function parsePoll(raw: unknown): Poll | null {
+  if (!isRecord(raw) || !asString(raw.id)) return null;
+  const status = raw.status;
+  const options = Array.isArray(raw.options)
+    ? raw.options
+        .filter(isRecord)
+        .map((opt) => ({
+          id: asString(opt.id) || newId("opt"),
+          title: asString(opt.title),
+          author: asString(opt.author),
+        }))
+        .filter((opt) => opt.title)
+    : [];
+  const votes = Array.isArray(raw.votes)
+    ? raw.votes.map(parseVote).filter((v): v is PollVote => Boolean(v))
+    : [];
+
+  return {
+    id: asString(raw.id),
+    title: asString(raw.title),
+    targetMonth: asString(raw.targetMonth),
+    deadline: asString(raw.deadline),
+    status: status === "active" || status === "closed" || status === "draft" ? status : "draft",
+    options,
+    votes,
+  };
+}
+
+function parseData(raw: unknown): ReadingGroupData {
+  if (!isRecord(raw)) return emptyData();
+  return {
+    meetings: Array.isArray(raw.meetings)
+      ? raw.meetings.map(parseMeeting).filter((m): m is Meeting => Boolean(m))
+      : [],
+    polls: Array.isArray(raw.polls)
+      ? raw.polls.map(parsePoll).filter((p): p is Poll => Boolean(p))
+      : [],
+  };
+}
+
+async function streamToString(stream: ReadableStream<Uint8Array>): Promise<string> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let out = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    out += decoder.decode(value, { stream: true });
+  }
+  out += decoder.decode();
+  return out;
+}
+
+async function loadFromBlob(): Promise<ReadingGroupData | null> {
+  if (!isBlobConfigured()) return null;
+  try {
+    const result = await get(BLOB_PATH, { access: "private", useCache: false });
+    if (!result?.stream) return null;
+    const text = await streamToString(result.stream);
+    if (!text.trim()) return null;
+    return parseData(JSON.parse(text) as unknown);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    if (/not found|404|BlobNotFound/i.test(msg)) return null;
+    throw e;
+  }
+}
+
+async function loadFromFile(): Promise<ReadingGroupData> {
+  try {
+    const text = await fs.readFile(LOCAL_PATH, "utf8");
+    return parseData(JSON.parse(text) as unknown);
+  } catch {
+    return emptyData();
+  }
+}
+
+export async function loadReadingGroup(): Promise<ReadingGroupData> {
+  const blob = await loadFromBlob();
+  if (blob) return blob;
+  return loadFromFile();
+}
+
+export async function saveReadingGroup(
+  data: ReadingGroupData
+): Promise<{ error?: string }> {
+  const payload = JSON.stringify(data, null, 2);
+
+  if (isBlobConfigured()) {
+    try {
+      await put(BLOB_PATH, payload, {
+        access: "private",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: "application/json",
+        cacheControlMaxAge: 60,
+      });
+      return {};
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Blob save failed" };
+    }
+  }
+
+  try {
+    await fs.mkdir(path.dirname(LOCAL_PATH), { recursive: true });
+    await fs.writeFile(LOCAL_PATH, `${payload}\n`, "utf8");
+    return {};
+  } catch (e) {
+    return {
+      error:
+        e instanceof Error
+          ? e.message
+          : "Could not write reading-group.json. On Vercel, set BLOB_READ_WRITE_TOKEN.",
+    };
+  }
+}
+
+function sortMeetings(meetings: Meeting[]): Meeting[] {
+  return [...meetings].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function featuredMeeting(data: ReadingGroupData): Meeting | undefined {
+  const featured = data.meetings.find((m) => m.isFeatured);
+  if (featured) return featured;
+  const today = new Date().toISOString().slice(0, 10);
+  return sortMeetings(data.meetings).find((m) => m.date >= today) ?? data.meetings[0];
+}
+
+export function upcomingMeetings(data: ReadingGroupData, afterDate?: string): Meeting[] {
+  const today = afterDate ?? new Date().toISOString().slice(0, 10);
+  return sortMeetings(data.meetings).filter((m) => m.date >= today);
+}
+
+export function activePoll(data: ReadingGroupData): Poll | undefined {
+  return data.polls.find((p) => p.status === "active");
+}
+
+export function tallyPoll(poll: Poll): PollResults {
+  const n = poll.options.length;
+  const byId = new Map(
+    poll.options.map((opt) => [
+      opt.id,
+      {
+        optionId: opt.id,
+        title: opt.title,
+        author: opt.author,
+        firstPlace: 0,
+        bordaPoints: 0,
+        rankSum: 0,
+        rankedCount: 0,
+      },
+    ])
+  );
+
+  for (const vote of poll.votes) {
+    vote.ranking.forEach((optionId, index) => {
+      const row = byId.get(optionId);
+      if (!row) return;
+      const rank = index + 1;
+      row.rankSum += rank;
+      row.rankedCount += 1;
+      row.bordaPoints += Math.max(n - rank + 1, 0);
+      if (rank === 1) row.firstPlace += 1;
+    });
+  }
+
+  const tallies = [...byId.values()]
+    .map((row) => ({
+      optionId: row.optionId,
+      title: row.title,
+      author: row.author,
+      firstPlace: row.firstPlace,
+      bordaPoints: row.bordaPoints,
+      rankSum: row.rankSum,
+      averageRank: row.rankedCount ? row.rankSum / row.rankedCount : null,
+    }))
+    .sort((a, b) => {
+      if (b.bordaPoints !== a.bordaPoints) return b.bordaPoints - a.bordaPoints;
+      if (b.firstPlace !== a.firstPlace) return b.firstPlace - a.firstPlace;
+      return a.title.localeCompare(b.title);
+    });
+
+  return { voteCount: poll.votes.length, tallies };
+}
+
+export async function upsertMeeting(
+  input: MeetingInput
+): Promise<{ meeting: Meeting; error?: string }> {
+  const data = await loadReadingGroup();
+  const id = input.id?.trim() || newId("mtg");
+  const meeting: Meeting = {
+    id,
+    date: input.date.trim(),
+    bookTitle: input.bookTitle.trim(),
+    bookAuthor: input.bookAuthor.trim(),
+    location: input.location.trim(),
+    bookQ: input.bookQ.trim(),
+    background: input.background.trim(),
+    coverImage: input.coverImage.trim(),
+    isFeatured: Boolean(input.isFeatured),
+  };
+
+  if (!meeting.date || !meeting.bookTitle) {
+    return { meeting, error: "Date and book title are required." };
+  }
+
+  const nextMeetings = data.meetings.filter((m) => m.id !== id);
+  if (meeting.isFeatured) {
+    for (const existing of nextMeetings) existing.isFeatured = false;
+  }
+  nextMeetings.push(meeting);
+
+  const error = (await saveReadingGroup({ ...data, meetings: nextMeetings })).error;
+  return { meeting, error };
+}
+
+export async function deleteMeeting(id: string): Promise<{ error?: string }> {
+  const data = await loadReadingGroup();
+  const meetings = data.meetings.filter((m) => m.id !== id);
+  if (meetings.length === data.meetings.length) {
+    return { error: "Meeting not found." };
+  }
+  return saveReadingGroup({ ...data, meetings });
+}
+
+function normalizePollOptions(input: PollInput["options"]) {
+  const used = new Set<string>();
+  let next = 1;
+  return input
+    .map((opt) => {
+      let id = opt.id?.trim() ?? "";
+      if (!id || used.has(id)) {
+        while (used.has(String(next))) next += 1;
+        id = String(next);
+        next += 1;
+      }
+      used.add(id);
+      return { id, title: opt.title.trim(), author: opt.author.trim() };
+    })
+    .filter((opt) => opt.title);
+}
+
+export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?: string }> {
+  const options = normalizePollOptions(input.options);
+  const id = input.id?.trim() || newId("poll");
+  const data = await loadReadingGroup();
+  const existing = data.polls.find((p) => p.id === id);
+
+  if (options.length < 3 || options.length > 5) {
+    return {
+      poll: existing ?? {
+        id,
+        title: input.title,
+        targetMonth: input.targetMonth,
+        deadline: input.deadline,
+        status: input.status,
+        options,
+        votes: [],
+      },
+      error: "Add 3 to 5 book options.",
+    };
+  }
+
+  if (!input.title.trim()) {
+    return {
+      poll: existing ?? {
+        id,
+        title: "",
+        targetMonth: input.targetMonth,
+        deadline: input.deadline,
+        status: input.status,
+        options,
+        votes: [],
+      },
+      error: "Poll title is required.",
+    };
+  }
+
+  const poll: Poll = {
+    id,
+    title: input.title.trim(),
+    targetMonth: input.targetMonth.trim(),
+    deadline: input.deadline.trim(),
+    status: input.status,
+    options,
+    votes: existing?.votes ?? [],
+  };
+
+  const nextPolls = data.polls.filter((p) => p.id !== id);
+  if (poll.status === "active") {
+    for (const other of nextPolls) {
+      if (other.status === "active") other.status = "closed";
+    }
+  }
+  nextPolls.push(poll);
+
+  const error = (await saveReadingGroup({ ...data, polls: nextPolls })).error;
+  return { poll, error };
+}
+
+export async function castVote(input: {
+  pollId: string;
+  voterKey: string;
+  ranking: string[];
+}): Promise<{ vote?: PollVote; error?: string }> {
+  const data = await loadReadingGroup();
+  const poll = data.polls.find((p) => p.id === input.pollId);
+  if (!poll) return { error: "Poll not found." };
+  if (poll.status !== "active") return { error: "This poll is closed." };
+
+  if (poll.deadline) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (today > poll.deadline) return { error: "The voting deadline has passed." };
+  }
+
+  const optionIds = new Set(poll.options.map((o) => o.id));
+  const ranking = input.ranking.map((id) => String(id).trim()).filter((id) => optionIds.has(id));
+  const unique = new Set(ranking);
+
+  if (ranking.length !== poll.options.length || unique.size !== ranking.length) {
+    return { error: "Rank every book from 1 (top choice) through the last option." };
+  }
+
+  const vote: PollVote = {
+    ranking,
+    voterKey: input.voterKey,
+  };
+
+  const otherVotes = poll.votes.filter((v) => v.voterKey !== input.voterKey);
+  poll.votes = [...otherVotes, vote];
+
+  const error = (await saveReadingGroup(data)).error;
+  return { vote, error };
+}

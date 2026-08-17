@@ -85,6 +85,14 @@ export default function HomePage() {
                     {item.title}
                   </h3>
                   <p className="mt-3 text-sm leading-relaxed text-ink-muted">{item.body}</p>
+                  {item.title === "Fellowship" ? (
+                    <Link
+                      href="/2nd-f/reading-group"
+                      className="mt-4 inline-block font-display text-xs font-bold uppercase tracking-wide text-f3-red hover:underline"
+                    >
+                      Reading Group →
+                    </Link>
+                  ) : null}
                 </div>
               ))}
             </div>

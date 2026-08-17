@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { nav, site } from "@/lib/site";
+import { nav, secondFMenu, site } from "@/lib/site";
 
 export function Footer() {
   return (
@@ -21,6 +21,13 @@ export function Footer() {
               <li key={item.href}>
                 <Link href={item.href} className="text-sm text-ink-muted hover:text-white">
                   {item.label}
+                </Link>
+              </li>
+            ))}
+            {secondFMenu.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="text-sm text-ink-muted hover:text-white">
+                  2nd F · {item.label}
                 </Link>
               </li>
             ))}
