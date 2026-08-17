@@ -1,4 +1,17 @@
 import { SITE_TIMEZONE } from "@/lib/format";
+import type { Meeting } from "./types";
+
+/** Current calendar month in Lincoln as YYYY-MM. */
+export function currentYearMonth(): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: SITE_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const year = parts.find((p) => p.type === "year")?.value ?? "";
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  return `${year}-${month}`;
+}
 
 /** Format a YYYY-MM-DD meeting date in Central Time. */
 export function formatMeetingDate(ymd: string, weekday: "long" | "short" | "none" = "long") {
@@ -26,4 +39,16 @@ export function formatTargetMonth(ym: string) {
     month: "long",
     year: "numeric",
   });
+}
+
+/** Month name, plus the meetup date when one is set. */
+export function formatMeetingWhen(
+  meeting: Pick<Meeting, "month" | "date">,
+  weekday: "long" | "short" | "none" = "long"
+) {
+  const monthLabel = formatTargetMonth(meeting.month);
+  if (meeting.date) {
+    return `${monthLabel} · ${formatMeetingDate(meeting.date, weekday)}`;
+  }
+  return monthLabel;
 }

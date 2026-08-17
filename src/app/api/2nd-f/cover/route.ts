@@ -8,13 +8,9 @@ export async function GET(request: Request) {
   const author = url.searchParams.get("author") ?? "";
 
   if (!title.trim()) {
-    return Response.json({ url: null, error: "Book title is required." }, { status: 400 });
+    return Response.json({ url: null, error: "Enter a book title first." }, { status: 400 });
   }
 
-  const cover = await findBookCover(title, author);
-  if (!cover) {
-    return Response.json({ url: null, error: "No cover found on Open Library." });
-  }
-
-  return Response.json({ url: cover });
+  const result = await findBookCover(title, author);
+  return Response.json(result);
 }

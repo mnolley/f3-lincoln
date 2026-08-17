@@ -2,6 +2,7 @@ import { get, put } from "@vercel/blob";
 import { promises as fs } from "fs";
 import path from "path";
 import { resolveCoverImage } from "./covers";
+import { currentYearMonth } from "./dates";
 import type {
   Meeting,
   MeetingInput,
@@ -40,10 +41,15 @@ function asBoolean(value: unknown): boolean {
 }
 
 function parseMeeting(raw: unknown): Meeting | null {
-  if (!isRecord(raw) || !asString(raw.id) || !asString(raw.date)) return null;
+  if (!isRecord(raw) || !asString(raw.id)) return null;
+  const date = asString(raw.date);
+  let month = asString(raw.month);
+  if (!month && /^\d{4}-\d{2}-\d{2}$/.test(date)) month = date.slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(month)) return null;
   return {
     id: asString(raw.id),
-    date: asString(raw.date),
+    month,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     bookTitle: asString(raw.bookTitle),
     bookAuthor: asString(raw.bookAuthor),
     location: asString(raw.location),
@@ -193,19 +199,29 @@ export async function saveReadingGroup(
 }
 
 function sortMeetings(meetings: Meeting[]): Meeting[] {
-  return [...meetings].sort((a, b) => a.date.localeCompare(b.date));
+  return [...meetings].sort((a, b) => {
+    const byMonth = a.month.localeCompare(b.month);
+    if (byMonth) return byMonth;
+    if (a.date && b.date) return a.date.localeCompare(b.date);
+    if (a.date) return -1;
+    if (b.date) return 1;
+    return (a.bookTitle || a.id).localeCompare(b.bookTitle || b.id);
+  });
 }
 
 export function featuredMeeting(data: ReadingGroupData): Meeting | undefined {
   const featured = data.meetings.find((m) => m.isFeatured);
   if (featured) return featured;
-  const today = new Date().toISOString().slice(0, 10);
-  return sortMeetings(data.meetings).find((m) => m.date >= today) ?? data.meetings[0];
+  const now = currentYearMonth();
+  return (
+    sortMeetings(data.meetings).find((m) => m.month === now) ??
+    sortMeetings(data.meetings).find((m) => m.month >= now)
+  );
 }
 
-export function upcomingMeetings(data: ReadingGroupData, afterDate?: string): Meeting[] {
-  const today = afterDate ?? new Date().toISOString().slice(0, 10);
-  return sortMeetings(data.meetings).filter((m) => m.date >= today);
+export function upcomingMeetings(data: ReadingGroupData, afterMonth?: string): Meeting[] {
+  const start = afterMonth ?? currentYearMonth();
+  return sortMeetings(data.meetings).filter((m) => m.month >= start);
 }
 
 export function activePoll(data: ReadingGroupData): Poll | undefined {
@@ -265,9 +281,14 @@ export async function upsertMeeting(
 ): Promise<{ meeting: Meeting; error?: string }> {
   const data = await loadReadingGroup();
   const id = input.id?.trim() || newId("mtg");
+  const date = input.date.trim();
+  let month = input.month.trim();
+  if (!month && /^\d{4}-\d{2}-\d{2}$/.test(date)) month = date.slice(0, 7);
+
   const meeting: Meeting = {
     id,
-    date: input.date.trim(),
+    month,
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     bookTitle: input.bookTitle.trim(),
     bookAuthor: input.bookAuthor.trim(),
     location: input.location.trim(),
@@ -281,8 +302,8 @@ export async function upsertMeeting(
     isFeatured: Boolean(input.isFeatured),
   };
 
-  if (!meeting.date || !meeting.bookTitle) {
-    return { meeting, error: "Date and book title are required." };
+  if (!/^\d{4}-\d{2}$/.test(meeting.month)) {
+    return { meeting, error: "Pick a month for this entry." };
   }
 
   const nextMeetings = data.meetings.filter((m) => m.id !== id);

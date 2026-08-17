@@ -2,6 +2,7 @@
   "meetings": [
     {
       "id": "mtg_2026_08",
+      "month": "2026-08",
       "date": "2026-08-20",
       "bookTitle": "Extreme Ownership",
       "bookAuthor": "Jocko Willink & Leif Babin",
@@ -13,6 +14,7 @@
     },
     {
       "id": "mtg_2026_09",
+      "month": "2026-09",
       "date": "2026-09-17",
       "bookTitle": "Can't Hurt Me",
       "bookAuthor": "David Goggins",
@@ -24,6 +26,7 @@
     },
     {
       "id": "mtg_2026_10",
+      "month": "2026-10",
       "date": "2026-10-15",
       "bookTitle": "Man's Search for Meaning",
       "bookAuthor": "Viktor E. Frankl",

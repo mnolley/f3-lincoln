@@ -1,4 +1,4 @@
-import { formatMeetingDate } from "@/lib/reading-group/dates";
+import { formatMeetingWhen } from "@/lib/reading-group/dates";
 import type { Meeting } from "@/lib/reading-group/types";
 
 export function ScheduleTable({
@@ -19,7 +19,7 @@ export function ScheduleTable({
       <table className={`w-full text-left text-sm ${showLocation ? "min-w-[36rem]" : "min-w-[28rem]"}`}>
         <thead>
           <tr className="border-b border-gloom-border font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink-dim">
-            <th className="px-3 py-3">Date</th>
+            <th className="px-3 py-3">Month</th>
             <th className="px-3 py-3">Book</th>
             {showLocation ? <th className="px-3 py-3">Location</th> : null}
             <th className="px-3 py-3">Book Q</th>
@@ -29,7 +29,7 @@ export function ScheduleTable({
           {meetings.map((meeting) => (
             <tr key={meeting.id} className="border-b border-gloom-border/70 last:border-0">
               <td className="px-3 py-3 align-top text-ink">
-                {formatMeetingDate(meeting.date, "short")}
+                {formatMeetingWhen(meeting, "short")}
                 {meeting.isFeatured ? (
                   <span className="mt-1 block font-display text-[10px] font-bold uppercase tracking-wide text-f3-red">
                     This month
@@ -37,7 +37,7 @@ export function ScheduleTable({
                 ) : null}
               </td>
               <td className="px-3 py-3 align-top">
-                <div className="font-medium text-white">{meeting.bookTitle}</div>
+                <div className="font-medium text-white">{meeting.bookTitle || "Book TBD"}</div>
                 {meeting.bookAuthor ? (
                   <div className="text-xs text-ink-dim">{meeting.bookAuthor}</div>
                 ) : null}

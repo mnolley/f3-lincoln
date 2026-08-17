@@ -1,5 +1,8 @@
 export type Meeting = {
   id: string;
+  /** YYYY-MM — the month this entry belongs to */
+  month: string;
+  /** YYYY-MM-DD, optional until the meetup date is set */
   date: string;
   bookTitle: string;
   bookAuthor: string;

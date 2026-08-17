@@ -62,6 +62,7 @@ export async function logoutAdmin() {
 function meetingFromForm(formData: FormData): MeetingInput {
   return {
     id: String(formData.get("id") ?? "").trim() || undefined,
+    month: String(formData.get("month") ?? ""),
     date: String(formData.get("date") ?? ""),
     bookTitle: String(formData.get("bookTitle") ?? ""),
     bookAuthor: String(formData.get("bookAuthor") ?? ""),

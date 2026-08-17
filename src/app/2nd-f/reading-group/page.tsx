@@ -5,7 +5,7 @@ import { CoverImage } from "@/components/reading-group/CoverImage";
 import { ScheduleTable } from "@/components/reading-group/ScheduleTable";
 import { SlackCta } from "@/components/SlackCta";
 import { resolveCoverImage } from "@/lib/reading-group/covers";
-import { formatMeetingDate } from "@/lib/reading-group/dates";
+import { formatMeetingWhen } from "@/lib/reading-group/dates";
 import { featuredMeeting, loadReadingGroup, upcomingMeetings } from "@/lib/reading-group/store";
 
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ export default async function ReadingGroupPage() {
                 {featuredCover ? (
                   <CoverImage
                     src={featuredCover}
-                    alt={`Cover of ${featured.bookTitle}`}
+                    alt={featured.bookTitle ? `Cover of ${featured.bookTitle}` : "This month’s book"}
                     className="h-64 w-auto max-w-full object-contain shadow-lg shadow-black/40"
                   />
                 ) : (
@@ -62,14 +62,14 @@ export default async function ReadingGroupPage() {
               <div className="p-6 sm:p-8">
                 <p className="section-label">This month’s book</p>
                 <h2 className="mt-2 font-display text-3xl font-bold uppercase tracking-wide text-white">
-                  {featured.bookTitle}
+                  {featured.bookTitle || "Book TBD"}
                 </h2>
                 {featured.bookAuthor ? (
                   <p className="mt-1 text-lg text-ink-muted">{featured.bookAuthor}</p>
                 ) : null}
 
                 <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <Fact label="When" value={formatMeetingDate(featured.date)} />
+                  <Fact label="When" value={formatMeetingWhen(featured)} />
                   <Fact label="Book Q" value={featured.bookQ || "TBD"} />
                 </dl>
 

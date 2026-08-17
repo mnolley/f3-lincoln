@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { saveMeetingAction } from "@/app/2nd-f/admin/actions";
+import { currentYearMonth } from "@/lib/reading-group/dates";
 import type { Meeting } from "@/lib/reading-group/types";
 
 export function MeetingForm({
@@ -15,6 +16,7 @@ export function MeetingForm({
   const formRef = useRef<HTMLFormElement>(null);
   const [coverStatus, setCoverStatus] = useState("");
   const [findingCover, setFindingCover] = useState(false);
+  const [coverPreview, setCoverPreview] = useState(meeting?.coverImage ?? "");
 
   useEffect(() => {
     if (state?.ok) onSaved?.();
@@ -30,7 +32,7 @@ export function MeetingForm({
       return;
     }
     setFindingCover(true);
-    setCoverStatus("Searching Open Library…");
+    setCoverStatus("Searching for a cover…");
     try {
       const params = new URLSearchParams({ title, author });
       const res = await fetch(`/api/2nd-f/cover?${params}`);
@@ -38,12 +40,13 @@ export function MeetingForm({
       const input = form.elements.namedItem("coverImage");
       if (data.url && input instanceof HTMLInputElement) {
         input.value = data.url;
+        setCoverPreview(data.url);
         setCoverStatus("Cover found.");
       } else {
-        setCoverStatus(data.error || "No cover found on Open Library.");
+        setCoverStatus(data.error || "No cover found.");
       }
     } catch {
-      setCoverStatus("Could not reach Open Library.");
+      setCoverStatus("Cover lookup failed. Try again in a moment.");
     } finally {
       setFindingCover(false);
     }
@@ -54,38 +57,38 @@ export function MeetingForm({
       {meeting?.id ? <input type="hidden" name="id" value={meeting.id} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Date" htmlFor="date">
+        <Field label="Month" htmlFor="month">
+          <input
+            id="month"
+            name="month"
+            type="month"
+            required
+            className="field-input"
+            defaultValue={meeting?.month || currentYearMonth()}
+          />
+        </Field>
+        <Field label="Meetup date (optional)" htmlFor="date">
           <input
             id="date"
             name="date"
             type="date"
-            required
             className="field-input"
             defaultValue={meeting?.date ?? ""}
-          />
-        </Field>
-        <Field label="Book Q (host)" htmlFor="bookQ">
-          <input
-            id="bookQ"
-            name="bookQ"
-            className="field-input"
-            defaultValue={meeting?.bookQ ?? ""}
-            placeholder="F3 name"
           />
         </Field>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Book title" htmlFor="bookTitle">
+        <Field label="Book title (optional)" htmlFor="bookTitle">
           <input
             id="bookTitle"
             name="bookTitle"
-            required
             className="field-input"
             defaultValue={meeting?.bookTitle ?? ""}
+            placeholder="TBD"
           />
         </Field>
-        <Field label="Book author" htmlFor="bookAuthor">
+        <Field label="Book author (optional)" htmlFor="bookAuthor">
           <input
             id="bookAuthor"
             name="bookAuthor"
@@ -95,13 +98,23 @@ export function MeetingForm({
         </Field>
       </div>
 
+      <Field label="Book Q / host (optional)" htmlFor="bookQ">
+        <input
+          id="bookQ"
+          name="bookQ"
+          className="field-input"
+          defaultValue={meeting?.bookQ ?? ""}
+          placeholder="F3 name"
+        />
+      </Field>
+
       <Field label="Location (admin only — not shown publicly)" htmlFor="location">
         <input
           id="location"
           name="location"
           className="field-input"
           defaultValue={meeting?.location ?? ""}
-          placeholder="Venue + address"
+          placeholder="Venue — kept private"
         />
       </Field>
 
@@ -110,10 +123,10 @@ export function MeetingForm({
           <input
             id="coverImage"
             name="coverImage"
-            type="url"
             className="field-input"
             defaultValue={meeting?.coverImage ?? ""}
-            placeholder="Leave blank to fetch from Open Library"
+            placeholder="Leave blank and click Find cover"
+            onChange={(e) => setCoverPreview(e.target.value)}
           />
         </Field>
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -127,12 +140,17 @@ export function MeetingForm({
           </button>
           {coverStatus ? <p className="text-xs text-ink-dim">{coverStatus}</p> : null}
         </div>
-        <p className="mt-1 text-xs text-ink-dim">
-          Covers come from Open Library. Saving a meeting with a blank URL also auto-fills one.
-        </p>
+        {coverPreview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverPreview}
+            alt="Cover preview"
+            className="mt-3 h-32 w-auto object-contain"
+          />
+        ) : null}
       </div>
 
-      <Field label="Background for the month" htmlFor="background">
+      <Field label="Background for the month (optional)" htmlFor="background">
         <textarea
           id="background"
           name="background"
@@ -159,12 +177,12 @@ export function MeetingForm({
       ) : null}
       {state?.ok ? (
         <p className="text-sm text-ink-muted" role="status">
-          Meeting saved.
+          Entry saved.
         </p>
       ) : null}
 
       <button type="submit" className="btn btn-primary" disabled={pending}>
-        {pending ? "Saving…" : meeting ? "Update meeting" : "Add meeting"}
+        {pending ? "Saving…" : meeting ? "Update entry" : "Add entry"}
       </button>
     </form>
   );
