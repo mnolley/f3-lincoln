@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay } from "@/lib/reading-group/types";
 
@@ -38,12 +39,29 @@ export function ScheduleTable({
               <td className="px-3 py-3 align-top">
                 {row.poll?.status === "active" ? (
                   <>
-                    <div className="font-medium text-white">{row.poll.title || "Book vote"}</div>
-                    <div className="text-xs text-f3-red">Voting open</div>
+                    <Link
+                      href={`/2nd-f/reading-group/poll/${row.month}`}
+                      className="font-medium text-white hover:underline"
+                    >
+                      {row.poll.title || "Book vote"}
+                    </Link>
+                    <div className="text-xs">
+                      <Link
+                        href={`/2nd-f/reading-group/poll/${row.month}`}
+                        className="text-f3-red hover:underline"
+                      >
+                        Voting open →
+                      </Link>
+                    </div>
                   </>
                 ) : row.poll?.status === "closed" && !row.poll.winnerOptionId ? (
                   <>
-                    <div className="font-medium text-white">{row.poll.title || "Book vote"}</div>
+                    <Link
+                      href={`/2nd-f/reading-group/poll/${row.month}`}
+                      className="font-medium text-white hover:underline"
+                    >
+                      {row.poll.title || "Book vote"}
+                    </Link>
                     <div className="text-xs text-ink-dim">Vote closed — winner TBD</div>
                   </>
                 ) : (
