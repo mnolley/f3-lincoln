@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { BookQ } from "@/components/reading-group/BookQ";
 import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay } from "@/lib/reading-group/types";
+import { photoForPaxName, type PaxPhotoMap } from "@/lib/slack/users";
 
 export function ScheduleTable({
   rows,
   empty = "No upcoming months yet.",
+  paxPhotos,
 }: {
   rows: MonthDisplay[];
   empty?: string;
+  paxPhotos?: PaxPhotoMap;
 }) {
   if (!rows.length) {
     return <p className="text-sm text-ink-dim">{empty}</p>;
@@ -76,7 +80,15 @@ export function ScheduleTable({
                 )}
               </td>
               <td className="px-3 py-3 align-top text-ink-muted">
-                {row.meeting?.bookQ || "TBD"}
+                <BookQ
+                  name={row.meeting?.bookQ || "TBD"}
+                  photoUrl={
+                    row.meeting?.bookQ
+                      ? photoForPaxName(row.meeting.bookQ, paxPhotos ?? new Map())
+                      : undefined
+                  }
+                  size="sm"
+                />
               </td>
             </tr>
           ))}

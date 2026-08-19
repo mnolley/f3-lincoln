@@ -3,6 +3,22 @@ import { paxNameOverrides } from "@/content/pax-names";
 const SLACK_API = "https://slack.com/api";
 
 export type UserDirectory = Map<string, string>;
+/** F3 display name (normalized) → Slack profile photo URL */
+export type PaxPhotoMap = Map<string, string>;
+
+export function normalizePaxKey(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function slackPhotoUrl(member: SlackMember): string | null {
+  const profile = member.profile;
+  if (!profile) return null;
+  const url = profile.image_192 || profile.image_512 || profile.image_72;
+  if (!url) return null;
+  if (profile.is_custom_image === false) return null;
+  if (/\/img\/avatars\/ava_/i.test(url) || /gravatar\.com/i.test(url)) return null;
+  return url;
+}
 
 type SlackMember = {
   id: string;
@@ -13,6 +29,10 @@ type SlackMember = {
     display_name_normalized?: string;
     real_name?: string;
     real_name_normalized?: string;
+    image_72?: string;
+    image_192?: string;
+    image_512?: string;
+    is_custom_image?: boolean;
   };
   deleted?: boolean;
   is_bot?: boolean;
@@ -48,8 +68,15 @@ function pickF3Name(member: SlackMember): string | null {
  */
 export async function fetchSlackUserDirectory(
   token: string
-): Promise<{ directory: UserDirectory; error?: string; source?: string }> {
+): Promise<{
+  directory: UserDirectory;
+  photosByName: PaxPhotoMap;
+  error?: string;
+  source?: string;
+}> {
   const directory: UserDirectory = new Map();
+  const photosByName: PaxPhotoMap = new Map();
+  const photosById = new Map<string, string>();
   let cursor: string | undefined;
 
   try {
@@ -66,7 +93,7 @@ export async function fetchSlackUserDirectory(
       });
 
       if (!res.ok) {
-        return { directory, error: `Slack HTTP ${res.status}` };
+        return { directory, photosByName, error: `Slack HTTP ${res.status}` };
       }
 
       const data = (await res.json()) as UsersListResponse;
@@ -74,18 +101,30 @@ export async function fetchSlackUserDirectory(
         if (data.error === "missing_scope") {
           return {
             directory,
+            photosByName,
             error:
               "missing_scope: bot token needs users:read. Reinstall the Slack app after adding scopes, then update SLACK_BOT_TOKEN.",
             source: "none",
           };
         }
-        return { directory, error: data.error };
+        return { directory, photosByName, error: data.error };
       }
 
       for (const member of data.members ?? []) {
         if (member.deleted || member.is_bot) continue;
         const f3Name = pickF3Name(member);
-        if (f3Name) directory.set(member.id, f3Name);
+        const photo = slackPhotoUrl(member);
+        if (photo) photosById.set(member.id, photo);
+        if (f3Name) {
+          directory.set(member.id, f3Name);
+          if (photo) {
+            photosByName.set(normalizePaxKey(f3Name), photo);
+            const real =
+              member.profile?.real_name?.trim() ||
+              member.real_name?.trim();
+            if (real) photosByName.set(normalizePaxKey(real), photo);
+          }
+        }
       }
 
       cursor = data.response_metadata?.next_cursor || undefined;
@@ -94,11 +133,23 @@ export async function fetchSlackUserDirectory(
   } catch (e) {
     return {
       directory,
+      photosByName,
       error: e instanceof Error ? e.message : "Failed to load users",
     };
   }
 
-  return { directory, source: "users.list" };
+  for (const [id, name] of Object.entries(paxNameOverrides)) {
+    const photo = photosById.get(id);
+    if (photo && name.trim()) photosByName.set(normalizePaxKey(name), photo);
+  }
+
+  return { directory, photosByName, source: "users.list" };
+}
+
+export function photoForPaxName(name: string, photos: PaxPhotoMap): string | undefined {
+  const key = normalizePaxKey(name);
+  if (!key || key === "tbd") return undefined;
+  return photos.get(key);
 }
 
 /**

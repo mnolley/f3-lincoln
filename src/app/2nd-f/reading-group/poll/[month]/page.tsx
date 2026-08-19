@@ -34,6 +34,7 @@ export default async function MonthPollPage({ params }: Props) {
       eyebrow="2nd F · Reading Group"
       title={display.poll.title || "Book vote"}
       intro={`Poll for ${formatTargetMonth(month)}. Set up in admin; anyone can rank the books here.`}
+      introWide
     >
       <div className="space-y-8">
         <MonthHighlight display={display} />

@@ -1,9 +1,17 @@
+import { BookQ } from "@/components/reading-group/BookQ";
 import { CoverImage } from "@/components/reading-group/CoverImage";
 import { PollVoteForm } from "@/components/reading-group/PollVoteForm";
 import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay } from "@/lib/reading-group/types";
+import { photoForPaxName, type PaxPhotoMap } from "@/lib/slack/users";
 
-export async function MonthHighlight({ display }: { display: MonthDisplay }) {
+export async function MonthHighlight({
+  display,
+  paxPhotos,
+}: {
+  display: MonthDisplay;
+  paxPhotos?: PaxPhotoMap;
+}) {
   const { month, meeting, poll } = display;
   const monthLabel = formatTargetMonth(month);
 
@@ -14,7 +22,7 @@ export async function MonthHighlight({ display }: { display: MonthDisplay }) {
         <h2 className="mt-2 font-display text-3xl font-bold uppercase tracking-wide text-white">
           {poll.title || "Pick next month’s book"}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-2 text-sm text-ink-muted">
           Rank the books below. The winner becomes the book for {monthLabel} once the poll
           closes.
         </p>
@@ -32,7 +40,7 @@ export async function MonthHighlight({ display }: { display: MonthDisplay }) {
         <h2 className="mt-2 font-display text-3xl font-bold uppercase tracking-wide text-white">
           {poll.title || "Book vote"}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+        <p className="mt-2 text-sm text-ink-muted">
           Voting is closed. The Book Q will assign the winner as the {monthLabel} book.
         </p>
         <ul className="mt-6 space-y-2">
@@ -98,7 +106,14 @@ export async function MonthHighlight({ display }: { display: MonthDisplay }) {
               <dt className="font-display text-[10px] font-bold uppercase tracking-[0.14em] text-f3-red">
                 Book Q
               </dt>
-              <dd className="mt-1 text-sm text-ink">{meeting.bookQ || "TBD"}</dd>
+              <dd className="mt-1 text-sm text-ink">
+                <BookQ
+                  name={meeting.bookQ || "TBD"}
+                  photoUrl={
+                    meeting.bookQ ? photoForPaxName(meeting.bookQ, paxPhotos ?? new Map()) : undefined
+                  }
+                />
+              </dd>
             </div>
           </dl>
 

@@ -4,6 +4,7 @@ import { PageShell } from "@/components/PageShell";
 import { MonthHighlight } from "@/components/reading-group/MonthHighlight";
 import { ScheduleTable } from "@/components/reading-group/ScheduleTable";
 import { featuredDisplay, loadReadingGroup, upcomingDisplays } from "@/lib/reading-group/store";
+import { fetchSlackUserDirectory, type PaxPhotoMap } from "@/lib/slack/users";
 
 export const metadata: Metadata = {
   title: "2nd F Reading Group",
@@ -13,19 +14,28 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+async function loadPaxPhotos(): Promise<PaxPhotoMap> {
+  const token = process.env.SLACK_BOT_TOKEN?.trim();
+  if (!token) return new Map();
+  const { photosByName } = await fetchSlackUserDirectory(token);
+  return photosByName;
+}
+
 export default async function ReadingGroupPage() {
   const data = await loadReadingGroup();
   const featured = featuredDisplay(data);
   const upcoming = upcomingDisplays(data);
+  const paxPhotos = await loadPaxPhotos();
 
   return (
     <PageShell
       eyebrow="2nd F · Fellowship"
       title="Reading Group"
       intro="Once a month the pack sits down with a book instead of a coupon. Same men. Same honesty. Slightly better lighting."
+      introWide
     >
       <div className="space-y-12">
-        <div className="prose-gloom max-w-3xl">
+        <div className="prose-gloom">
           <p>
             The F3 Lincoln Reading Group is a 2nd F gathering for HIMs who want more than the
             beatdown. We pick a book, give it a month, then meet to talk about what landed — as
@@ -37,19 +47,23 @@ export default async function ReadingGroupPage() {
           </p>
         </div>
 
-        <MonthHighlight display={featured} />
+        <MonthHighlight display={featured} paxPhotos={paxPhotos} />
 
         <section>
           <p className="section-label">Calendar</p>
           <h2 className="mt-2 font-display text-2xl font-bold uppercase text-white">
             Upcoming schedule
           </h2>
-          <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+          <p className="mt-2 text-sm text-ink-muted">
             Future months, votes, and who is Q&apos;ing the discussion. Meetup details live in
             Slack.
           </p>
           <div className="card-panel mt-5">
-            <ScheduleTable rows={upcoming} empty="No additional months on the board yet." />
+            <ScheduleTable
+              rows={upcoming}
+              empty="No additional months on the board yet."
+              paxPhotos={paxPhotos}
+            />
           </div>
         </section>
 
