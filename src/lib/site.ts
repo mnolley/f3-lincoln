@@ -54,7 +54,7 @@ export const secondFMenu: PaxLink[] = [
   {
     label: "Admin",
     href: "/2nd-f/admin",
-    description: "Manage the calendar and book poll",
+    description: "Schedule and poll admin",
   },
 ];
 

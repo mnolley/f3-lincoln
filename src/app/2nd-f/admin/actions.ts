@@ -14,6 +14,7 @@ import { uploadCoverImage } from "@/lib/reading-group/covers";
 import {
   applyPollWinner,
   castVote,
+  closePoll,
   deleteMeeting,
   upsertMeeting,
   upsertPoll,
@@ -146,6 +147,15 @@ export async function savePollAction(
   if (result.error) return { error: result.error };
   revalidateReadingGroup();
   return { ok: true };
+}
+
+export async function closePollAction(formData: FormData) {
+  const denied = await requireAdminAction();
+  if (denied) return;
+  const pollId = String(formData.get("pollId") ?? "");
+  if (!pollId) return;
+  await closePoll(pollId);
+  revalidateReadingGroup();
 }
 
 export async function assignPollWinnerAction(

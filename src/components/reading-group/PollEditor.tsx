@@ -4,7 +4,6 @@ import { useActionState, useMemo, useState } from "react";
 import { savePollAction } from "@/app/2nd-f/admin/actions";
 import { formatTargetMonth } from "@/lib/reading-group/dates";
 import type { Poll, PollResults } from "@/lib/reading-group/types";
-import { AssignWinner } from "./AssignWinner";
 import { PollResultsPanel } from "./PollResults";
 
 const EMPTY_OPTIONS = [
@@ -168,8 +167,8 @@ export function PollEditor({
                 <option value="closed">Closed</option>
               </select>
               <p className="mt-1 text-xs text-ink-dim">
-                An active poll shows on that month’s public page until you close it and assign
-                the winner. Activating this poll closes any other open poll.
+                Active polls appear on that month in the Schedule view and on the public page.
+                Close the poll from Schedule when you are ready to post a book.
               </p>
             </div>
 
@@ -245,10 +244,9 @@ export function PollEditor({
             <div className="mt-4">
               <PollResultsPanel results={resultsById[selected.id] ?? { voteCount: 0, tallies: [] }} />
             </div>
-            <AssignWinner
-              poll={selected}
-              results={resultsById[selected.id] ?? { voteCount: 0, tallies: [] }}
-            />
+            <p className="mt-3 text-xs text-ink-dim">
+              Post the winner from the Schedule page after you close this poll.
+            </p>
           </div>
         ) : null}
       </div>

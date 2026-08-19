@@ -269,6 +269,16 @@ export function upcomingDisplays(data: ReadingGroupData): MonthDisplay[] {
   return [...months].sort().map((month) => monthDisplay(data, month));
 }
 
+/** All months with a meeting or a non-draft poll, newest first — for admin schedule. */
+export function adminScheduleDisplays(data: ReadingGroupData): MonthDisplay[] {
+  const months = new Set<string>();
+  for (const meeting of data.meetings) months.add(meeting.month);
+  for (const poll of data.polls) {
+    if (poll.targetMonth && poll.status !== "draft") months.add(poll.targetMonth);
+  }
+  return [...months].sort((a, b) => b.localeCompare(a)).map((month) => monthDisplay(data, month));
+}
+
 export function tallyPoll(poll: Poll): PollResults {
   const n = poll.options.length;
   const byId = new Map(
@@ -349,7 +359,23 @@ export async function upsertMeeting(
   }
   nextMeetings.push(meeting);
 
-  const error = (await saveReadingGroup({ ...data, meetings: nextMeetings })).error;
+  const nextPolls = data.polls.map((p) => {
+    if (
+      p.targetMonth === meeting.month &&
+      p.status === "closed" &&
+      !p.winnerOptionId &&
+      meeting.bookTitle
+    ) {
+      const match = p.options.find(
+        (o) => o.title.toLowerCase() === meeting.bookTitle.toLowerCase()
+      );
+      return { ...p, winnerOptionId: match?.id || "custom" };
+    }
+    return p;
+  });
+
+  const error = (await saveReadingGroup({ ...data, meetings: nextMeetings, polls: nextPolls }))
+    .error;
   return { meeting, error };
 }
 
@@ -442,6 +468,14 @@ export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?
 
   const error = (await saveReadingGroup({ ...data, polls: nextPolls })).error;
   return { poll, error };
+}
+
+export async function closePoll(pollId: string): Promise<{ error?: string }> {
+  const data = await loadReadingGroup();
+  const poll = data.polls.find((p) => p.id === pollId);
+  if (!poll) return { error: "Poll not found." };
+  poll.status = "closed";
+  return saveReadingGroup(data);
 }
 
 export async function applyPollWinner(input: {

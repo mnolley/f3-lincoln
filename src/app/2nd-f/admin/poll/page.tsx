@@ -7,8 +7,8 @@ import { isReadingGroupAdmin } from "@/lib/reading-group/auth";
 import { loadReadingGroup, tallyPoll } from "@/lib/reading-group/store";
 
 export const metadata: Metadata = {
-  title: "Reading Group Poll",
-  description: "Create or edit the F3 Lincoln Reading Group book vote.",
+  title: "Reading Group Polls",
+  description: "Set up book options, month, and status for F3 Lincoln Reading Group polls.",
 };
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,8 @@ export default async function PollAdminPage() {
   return (
     <PageShell
       eyebrow="2nd F · Admin"
-      title="Create / Edit Poll"
-      intro="Add 3–5 books, set a target month, and activate the poll so HIMs can rank their picks."
+      title="Polls"
+      intro="Create a poll, assign it to a month, and add 3–5 books. Activate it when you want voting to show on that month’s schedule."
     >
       <AdminNav current="poll" />
       <PollEditor polls={data.polls} resultsById={resultsById} />
