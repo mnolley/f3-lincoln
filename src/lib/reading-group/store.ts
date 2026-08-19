@@ -269,14 +269,14 @@ export function upcomingDisplays(data: ReadingGroupData): MonthDisplay[] {
   return [...months].sort().map((month) => monthDisplay(data, month));
 }
 
-/** All months with a meeting or a non-draft poll, newest first — for admin schedule. */
+/** All months with a meeting or a non-draft poll, soonest first — for admin schedule. */
 export function adminScheduleDisplays(data: ReadingGroupData): MonthDisplay[] {
   const months = new Set<string>();
   for (const meeting of data.meetings) months.add(meeting.month);
   for (const poll of data.polls) {
     if (poll.targetMonth && poll.status !== "draft") months.add(poll.targetMonth);
   }
-  return [...months].sort((a, b) => b.localeCompare(a)).map((month) => monthDisplay(data, month));
+  return [...months].sort((a, b) => a.localeCompare(b)).map((month) => monthDisplay(data, month));
 }
 
 export function tallyPoll(poll: Poll): PollResults {
