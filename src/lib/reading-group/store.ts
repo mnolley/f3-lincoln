@@ -1,7 +1,6 @@
 import { get, put } from "@vercel/blob";
 import { promises as fs } from "fs";
 import path from "path";
-import { resolveCoverImage } from "./covers";
 import { currentYearMonth } from "./dates";
 import type {
   Meeting,
@@ -336,11 +335,7 @@ export async function upsertMeeting(
     location: input.location.trim(),
     bookQ: input.bookQ.trim(),
     background: input.background.trim(),
-    coverImage: await resolveCoverImage(
-      input.bookTitle,
-      input.bookAuthor,
-      input.coverImage
-    ),
+    coverImage: input.coverImage.trim(),
     isFeatured: Boolean(input.isFeatured),
   };
 
@@ -479,7 +474,7 @@ export async function applyPollWinner(input: {
     location: existing?.location ?? "",
     bookQ: existing?.bookQ ?? "",
     background: existing?.background ?? "",
-    coverImage: await resolveCoverImage(option.title, option.author, existing?.coverImage),
+    coverImage: existing?.coverImage ?? "",
     isFeatured: existing?.isFeatured ?? poll.targetMonth === currentYearMonth(),
   };
 

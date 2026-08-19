@@ -1,6 +1,5 @@
 import { CoverImage } from "@/components/reading-group/CoverImage";
 import { PollVoteForm } from "@/components/reading-group/PollVoteForm";
-import { resolveCoverImage } from "@/lib/reading-group/covers";
 import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay } from "@/lib/reading-group/types";
 
@@ -61,7 +60,7 @@ export async function MonthHighlight({ display }: { display: MonthDisplay }) {
 
   if (!meeting) return null;
 
-  const cover = await resolveCoverImage(meeting.bookTitle, meeting.bookAuthor, meeting.coverImage);
+  const cover = meeting.coverImage.trim();
 
   return (
     <section className="card-panel overflow-hidden border-f3-red/40">

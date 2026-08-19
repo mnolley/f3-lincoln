@@ -1,8 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { saveMeetingAction } from "@/app/2nd-f/admin/actions";
-import { findBookCover } from "@/lib/reading-group/covers";
 import { currentYearMonth } from "@/lib/reading-group/dates";
 import type { Meeting } from "@/lib/reading-group/types";
 
@@ -14,45 +13,14 @@ export function MeetingForm({
   onSaved?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(saveMeetingAction, undefined);
-  const formRef = useRef<HTMLFormElement>(null);
-  const [coverStatus, setCoverStatus] = useState("");
-  const [findingCover, setFindingCover] = useState(false);
   const [coverPreview, setCoverPreview] = useState(meeting?.coverImage ?? "");
 
   useEffect(() => {
     if (state?.ok) onSaved?.();
   }, [state, onSaved]);
 
-  async function findCover() {
-    const form = formRef.current;
-    if (!form) return;
-    const title = String(new FormData(form).get("bookTitle") ?? "").trim();
-    const author = String(new FormData(form).get("bookAuthor") ?? "").trim();
-    if (!title) {
-      setCoverStatus("Enter a book title first.");
-      return;
-    }
-    setFindingCover(true);
-    setCoverStatus("Searching Open Library…");
-    try {
-      const data = await findBookCover(title, author);
-      const input = form.elements.namedItem("coverImage");
-      if (data.url && input instanceof HTMLInputElement) {
-        input.value = data.url;
-        setCoverPreview(data.url);
-        setCoverStatus("Cover found.");
-      } else {
-        setCoverStatus(data.error || "No cover found.");
-      }
-    } catch {
-      setCoverStatus("Cover lookup failed. Try again in a moment.");
-    } finally {
-      setFindingCover(false);
-    }
-  }
-
   return (
-    <form ref={formRef} action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-4">
       {meeting?.id ? <input type="hidden" name="id" value={meeting.id} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -118,27 +86,21 @@ export function MeetingForm({
       </Field>
 
       <div>
-        <Field label="Cover image URL (optional)" htmlFor="coverImage">
+        <Field label="Cover image (optional)" htmlFor="coverFile">
           <input
-            id="coverImage"
-            name="coverImage"
-            className="field-input"
-            defaultValue={meeting?.coverImage ?? ""}
-            placeholder="Leave blank and click Find cover"
-            onChange={(e) => setCoverPreview(e.target.value)}
+            id="coverFile"
+            name="coverFile"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="field-input py-2 file:mr-3 file:rounded file:border-0 file:bg-f3-red file:px-3 file:py-1.5 file:font-display file:text-xs file:font-bold file:uppercase file:text-white"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setCoverPreview(URL.createObjectURL(file));
+            }}
           />
         </Field>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className="btn btn-ghost min-h-10 px-3 text-xs"
-            onClick={findCover}
-            disabled={findingCover}
-          >
-            {findingCover ? "Finding…" : "Find cover"}
-          </button>
-          {coverStatus ? <p className="text-xs text-ink-dim">{coverStatus}</p> : null}
-        </div>
+        <input type="hidden" name="coverImage" value={meeting?.coverImage ?? ""} />
+        <p className="mt-1 text-xs text-ink-dim">JPG, PNG, WebP, or GIF · 5 MB max</p>
         {coverPreview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -146,6 +108,12 @@ export function MeetingForm({
             alt="Cover preview"
             className="mt-3 h-32 w-auto object-contain"
           />
+        ) : null}
+        {meeting?.coverImage ? (
+          <label className="mt-3 flex items-center gap-3 text-sm text-ink-muted">
+            <input type="checkbox" name="clearCover" className="h-4 w-4 accent-red-600" />
+            Remove current cover
+          </label>
         ) : null}
       </div>
 

@@ -10,6 +10,7 @@ import {
   isReadingGroupAdmin,
   sessionToken,
 } from "@/lib/reading-group/auth";
+import { uploadCoverImage } from "@/lib/reading-group/covers";
 import {
   applyPollWinner,
   castVote,
@@ -60,7 +61,7 @@ export async function logoutAdmin() {
   redirect("/2nd-f/reading-group");
 }
 
-function meetingFromForm(formData: FormData): MeetingInput {
+function meetingFromForm(formData: FormData, coverImage: string): MeetingInput {
   return {
     id: String(formData.get("id") ?? "").trim() || undefined,
     month: String(formData.get("month") ?? ""),
@@ -70,7 +71,7 @@ function meetingFromForm(formData: FormData): MeetingInput {
     location: String(formData.get("location") ?? ""),
     bookQ: String(formData.get("bookQ") ?? ""),
     background: String(formData.get("background") ?? ""),
-    coverImage: String(formData.get("coverImage") ?? ""),
+    coverImage,
     isFeatured: formData.get("isFeatured") === "on",
   };
 }
@@ -82,7 +83,19 @@ export async function saveMeetingAction(
   const denied = await requireAdminAction();
   if (denied) return { error: denied };
 
-  const result = await upsertMeeting(meetingFromForm(formData));
+  let coverImage = String(formData.get("coverImage") ?? "").trim();
+  if (formData.get("clearCover") === "on") coverImage = "";
+
+  const file = formData.get("coverFile");
+  if (file instanceof File && file.size > 0) {
+    const uploaded = await uploadCoverImage(file);
+    if (uploaded.error || !uploaded.url) {
+      return { error: uploaded.error || "Cover upload failed." };
+    }
+    coverImage = uploaded.url;
+  }
+
+  const result = await upsertMeeting(meetingFromForm(formData, coverImage));
   if (result.error) return { error: result.error };
   revalidateReadingGroup();
   return { ok: true };

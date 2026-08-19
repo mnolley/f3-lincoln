@@ -1,128 +1,63 @@
-type OpenLibraryDoc = {
-  cover_i?: number;
-  isbn?: string[];
-};
+import { put } from "@vercel/blob";
+import { promises as fs } from "fs";
+import path from "path";
 
-type OpenLibrarySearch = {
-  numFound?: number;
-  docs?: OpenLibraryDoc[];
-};
+const MAX_BYTES = 5 * 1024 * 1024;
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
-type GoogleBooksResponse = {
-  items?: Array<{
-    volumeInfo?: {
-      imageLinks?: {
-        thumbnail?: string;
-        smallThumbnail?: string;
-        small?: string;
-        medium?: string;
-      };
-    };
-  }>;
-};
+function isBlobConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+}
 
-async function fetchJson<T>(url: string): Promise<{ data: T | null; error?: string }> {
+function extensionFor(type: string, filename: string): string {
+  const fromName = path.extname(filename).toLowerCase().replace(".", "");
+  if (fromName === "jpg" || fromName === "jpeg" || fromName === "png" || fromName === "webp" || fromName === "gif") {
+    return fromName === "jpeg" ? "jpg" : fromName;
+  }
+  if (type === "image/jpeg") return "jpg";
+  if (type === "image/png") return "png";
+  if (type === "image/webp") return "webp";
+  if (type === "image/gif") return "gif";
+  return "jpg";
+}
+
+export async function uploadCoverImage(file: File): Promise<{ url?: string; error?: string }> {
+  if (!file || file.size === 0) return { error: "Choose a cover image." };
+  if (file.size > MAX_BYTES) return { error: "Cover must be 5 MB or smaller." };
+  if (file.type && !ALLOWED.has(file.type)) {
+    return { error: "Use a JPG, PNG, WebP, or GIF." };
+  }
+
+  const ext = extensionFor(file.type, file.name);
+  const key = `reading-group/covers/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const bytes = Buffer.from(await file.arrayBuffer());
+
+  if (isBlobConfigured()) {
+    try {
+      const blob = await put(key, bytes, {
+        access: "public",
+        addRandomSuffix: false,
+        contentType: file.type || `image/${ext === "jpg" ? "jpeg" : ext}`,
+        cacheControlMaxAge: 60 * 60 * 24 * 30,
+      });
+      return { url: blob.url };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Cover upload failed." };
+    }
+  }
+
   try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) return { data: null, error: `Lookup failed (${res.status})` };
-    return { data: (await res.json()) as T };
+    const dir = path.join(process.cwd(), "public", "reading-group", "covers");
+    await fs.mkdir(dir, { recursive: true });
+    const filename = path.basename(key);
+    await fs.writeFile(path.join(dir, filename), bytes);
+    return { url: `/reading-group/covers/${filename}` };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Network error";
-    return { data: null, error: msg };
+    return {
+      error:
+        e instanceof Error
+          ? e.message
+          : "Could not save the cover. On Vercel, set BLOB_READ_WRITE_TOKEN.",
+    };
   }
-}
-
-function coverFromOpenLibraryDoc(doc: OpenLibraryDoc): string | null {
-  if (typeof doc.cover_i === "number" && doc.cover_i > 0) {
-    return `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
-  }
-  const isbn = doc.isbn?.find((value) => {
-    const digits = value.replace(/-/g, "");
-    return /^\d{10}(\d{3})?$/.test(digits);
-  });
-  if (isbn) {
-    return `https://covers.openlibrary.org/b/isbn/${isbn.replace(/-/g, "")}-L.jpg`;
-  }
-  return null;
-}
-
-async function searchOpenLibrary(query: string): Promise<{ url: string | null; error?: string }> {
-  const params = new URLSearchParams({ q: query, limit: "12" });
-  const { data, error } = await fetchJson<OpenLibrarySearch>(
-    `https://openlibrary.org/search.json?${params}`
-  );
-  if (!data) return { url: null, error };
-  for (const doc of data.docs ?? []) {
-    const url = coverFromOpenLibraryDoc(doc);
-    if (url) return { url };
-  }
-  return { url: null };
-}
-
-function upgradeGoogleCover(url: string): string {
-  return url
-    .replace(/^http:\/\//, "https://")
-    .replace("&edge=curl", "")
-    .replace("zoom=1", "zoom=2");
-}
-
-async function searchGoogleBooks(
-  title: string,
-  author: string
-): Promise<{ url: string | null; error?: string }> {
-  const q = [title, author].filter(Boolean).join(" ");
-  const params = new URLSearchParams({
-    q,
-    maxResults: "8",
-    printType: "books",
-  });
-  const { data, error } = await fetchJson<GoogleBooksResponse>(
-    `https://www.googleapis.com/books/v1/volumes?${params}`
-  );
-  if (!data) return { url: null, error };
-  for (const item of data.items ?? []) {
-    const links = item.volumeInfo?.imageLinks;
-    const raw = links?.medium || links?.small || links?.thumbnail || links?.smallThumbnail;
-    if (raw) return { url: upgradeGoogleCover(raw) };
-  }
-  return { url: null };
-}
-
-/** Open Library first, then Google Books. Safe to call from the browser or the server. */
-export async function findBookCover(
-  title: string,
-  author = ""
-): Promise<{ url: string | null; error?: string }> {
-  const bookTitle = title.trim();
-  if (!bookTitle) return { url: null, error: "Enter a book title first." };
-
-  const authorName = author.trim();
-  const combined = [bookTitle, authorName].filter(Boolean).join(" ");
-
-  const ol = await searchOpenLibrary(combined);
-  if (ol.url) return ol;
-
-  const google = await searchGoogleBooks(bookTitle, authorName);
-  if (google.url) return google;
-
-  return {
-    url: null,
-    error: ol.error || google.error || "No cover found for that title.",
-  };
-}
-
-export async function resolveCoverImage(
-  title: string,
-  author: string,
-  existing?: string
-): Promise<string> {
-  const stored = existing?.trim() ?? "";
-  if (stored) return stored;
-  if (!title.trim()) return "";
-  const result = await findBookCover(title, author);
-  return result.url ?? "";
 }
