@@ -69,6 +69,7 @@ function meetingFromForm(formData: FormData, coverImage: string): MeetingInput {
     date: String(formData.get("date") ?? ""),
     bookTitle: String(formData.get("bookTitle") ?? ""),
     bookAuthor: String(formData.get("bookAuthor") ?? ""),
+    bookType: String(formData.get("bookType") ?? ""),
     location: String(formData.get("location") ?? ""),
     bookQ: String(formData.get("bookQ") ?? ""),
     background: String(formData.get("background") ?? ""),

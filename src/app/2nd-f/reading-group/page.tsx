@@ -3,7 +3,13 @@ import Link from "next/link";
 import { PageShell } from "@/components/PageShell";
 import { MonthHighlight } from "@/components/reading-group/MonthHighlight";
 import { ScheduleTable } from "@/components/reading-group/ScheduleTable";
-import { featuredDisplay, loadReadingGroup, upcomingDisplays } from "@/lib/reading-group/store";
+import { PastBooksTable } from "@/components/reading-group/PastBooksTable";
+import {
+  featuredDisplay,
+  loadReadingGroup,
+  pastDisplays,
+  upcomingDisplays,
+} from "@/lib/reading-group/store";
 import { fetchSlackUserDirectory, type PaxPhotoMap } from "@/lib/slack/users";
 
 export const metadata: Metadata = {
@@ -25,6 +31,7 @@ export default async function ReadingGroupPage() {
   const data = await loadReadingGroup();
   const featured = featuredDisplay(data);
   const upcoming = upcomingDisplays(data);
+  const past = pastDisplays(data);
   const paxPhotos = await loadPaxPhotos();
 
   return (
@@ -64,6 +71,19 @@ export default async function ReadingGroupPage() {
               empty="No additional months on the board yet."
               paxPhotos={paxPhotos}
             />
+          </div>
+        </section>
+
+        <section>
+          <p className="section-label">Archive</p>
+          <h2 className="mt-2 font-display text-2xl font-bold uppercase text-white">
+            Past books
+          </h2>
+          <p className="mt-2 text-sm text-ink-muted">
+            What the pack has already read. Newest completed month first.
+          </p>
+          <div className="card-panel mt-5">
+            <PastBooksTable rows={past} paxPhotos={paxPhotos} />
           </div>
         </section>
 

@@ -52,6 +52,7 @@ function parseMeeting(raw: unknown): Meeting | null {
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     bookTitle: asString(raw.bookTitle),
     bookAuthor: asString(raw.bookAuthor),
+    bookType: asString(raw.bookType),
     location: asString(raw.location),
     bookQ: asString(raw.bookQ),
     background: asString(raw.background),
@@ -159,10 +160,22 @@ async function loadFromFile(): Promise<ReadingGroupData> {
   }
 }
 
+function mergeSeedMeetings(primary: ReadingGroupData, seed: ReadingGroupData): ReadingGroupData {
+  const months = new Set(primary.meetings.map((m) => m.month));
+  const extra = seed.meetings.filter((m) => !months.has(m.month));
+  if (!extra.length) return primary;
+  return { ...primary, meetings: [...primary.meetings, ...extra] };
+}
+
 export async function loadReadingGroup(): Promise<ReadingGroupData> {
+  const seed = await loadFromFile();
   const blob = await loadFromBlob();
-  if (blob) return blob;
-  return loadFromFile();
+  if (!blob) return seed;
+  const merged = mergeSeedMeetings(blob, seed);
+  if (merged.meetings.length > blob.meetings.length) {
+    await saveReadingGroup(merged);
+  }
+  return merged;
 }
 
 export async function saveReadingGroup(
@@ -269,6 +282,14 @@ export function upcomingDisplays(data: ReadingGroupData): MonthDisplay[] {
   return [...months].sort().map((month) => monthDisplay(data, month));
 }
 
+export function pastDisplays(data: ReadingGroupData): MonthDisplay[] {
+  const start = currentYearMonth();
+  return sortMeetings(data.meetings)
+    .filter((m) => m.month < start)
+    .reverse()
+    .map((meeting) => monthDisplay(data, meeting.month));
+}
+
 /** All months with a meeting or a non-draft poll, soonest first — for admin schedule. */
 export function adminScheduleDisplays(data: ReadingGroupData): MonthDisplay[] {
   const months = new Set<string>();
@@ -342,6 +363,7 @@ export async function upsertMeeting(
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     bookTitle: input.bookTitle.trim(),
     bookAuthor: input.bookAuthor.trim(),
+    bookType: input.bookType.trim(),
     location: input.location.trim(),
     bookQ: input.bookQ.trim(),
     background: input.background.trim(),
@@ -505,6 +527,7 @@ export async function applyPollWinner(input: {
     date: existing?.date ?? "",
     bookTitle: option.title,
     bookAuthor: option.author,
+    bookType: existing?.bookType ?? "",
     location: existing?.location ?? "",
     bookQ: existing?.bookQ ?? "",
     background: existing?.background ?? "",

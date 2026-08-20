@@ -6,6 +6,8 @@ export type Meeting = {
   date: string;
   bookTitle: string;
   bookAuthor: string;
+  /** Fiction, Nonfiction, etc. */
+  bookType: string;
   location: string;
   bookQ: string;
   background: string;

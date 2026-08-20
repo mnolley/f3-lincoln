@@ -65,6 +65,19 @@ export function MeetingForm({
         </Field>
       </div>
 
+      <Field label="Type (optional)" htmlFor="bookType">
+        <select
+          id="bookType"
+          name="bookType"
+          className="field-input"
+          defaultValue={meeting?.bookType ?? ""}
+        >
+          <option value="">—</option>
+          <option value="Fiction">Fiction</option>
+          <option value="Nonfiction">Nonfiction</option>
+        </select>
+      </Field>
+
       <Field label="Book Q / host (optional)" htmlFor="bookQ">
         <input
           id="bookQ"

@@ -142,6 +142,7 @@ export function ScheduleBoard({
                             date: "",
                             bookTitle: "",
                             bookAuthor: "",
+                            bookType: "",
                             location: "",
                             bookQ: "",
                             background: "",
