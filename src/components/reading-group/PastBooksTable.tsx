@@ -16,12 +16,11 @@ export function PastBooksTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[36rem] text-left text-sm">
+      <table className="w-full min-w-[28rem] text-left text-sm">
         <thead>
           <tr className="border-b border-gloom-border font-display text-[11px] font-bold uppercase tracking-[0.12em] text-ink-dim">
             <th className="px-3 py-3">Month</th>
             <th className="px-3 py-3">Book</th>
-            <th className="px-3 py-3">Type</th>
             <th className="px-3 py-3">Book Q</th>
           </tr>
         </thead>
@@ -34,9 +33,6 @@ export function PastBooksTable({
                 {row.meeting?.bookAuthor ? (
                   <div className="text-xs text-ink-dim">{row.meeting.bookAuthor}</div>
                 ) : null}
-              </td>
-              <td className="px-3 py-3 align-top text-ink-muted">
-                {row.meeting?.bookType || "—"}
               </td>
               <td className="px-3 py-3 align-top text-ink-muted">
                 <BookQ
