@@ -13,6 +13,8 @@ export type Meeting = {
   background: string;
   coverImage: string;
   isFeatured: boolean;
+  /** When true, this month is in the public archive (Past books). */
+  isComplete: boolean;
 };
 
 export type PollOption = {

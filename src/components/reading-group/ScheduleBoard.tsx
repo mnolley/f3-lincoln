@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { closePollAction, deleteMeetingAction } from "@/app/2nd-f/admin/actions";
+import {
+  closePollAction,
+  deleteMeetingAction,
+  setMeetingCompleteAction,
+} from "@/app/2nd-f/admin/actions";
 import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay, PollResults } from "@/lib/reading-group/types";
 import { AssignWinner } from "./AssignWinner";
@@ -67,6 +71,7 @@ export function ScheduleBoard({
                   <p className="section-label">
                     {formatTargetMonth(row.month)}
                     {meeting?.isFeatured ? " · Featured" : ""}
+                    {meeting?.isComplete ? " · Archived" : ""}
                   </p>
                   {meeting?.date ? (
                     <p className="mt-1 text-sm text-ink-muted">{formatMeetingWhen(meeting)}</p>
@@ -84,6 +89,26 @@ export function ScheduleBoard({
                     >
                       {editing ? "Close" : "Edit / override"}
                     </button>
+                    <form action={setMeetingCompleteAction}>
+                      <input type="hidden" name="id" value={meeting.id} />
+                      <input
+                        type="hidden"
+                        name="complete"
+                        value={meeting.isComplete ? "0" : "1"}
+                      />
+                      <button
+                        type="submit"
+                        className="btn btn-ghost min-h-10 px-3 text-xs"
+                        onClick={(e) => {
+                          const msg = meeting.isComplete
+                            ? "Restore this month to the upcoming schedule?"
+                            : "Mark this month complete and move it to Past books?";
+                          if (!confirm(msg)) e.preventDefault();
+                        }}
+                      >
+                        {meeting.isComplete ? "Restore" : "Mark complete"}
+                      </button>
+                    </form>
                     <form action={deleteMeetingAction}>
                       <input type="hidden" name="id" value={meeting.id} />
                       <button
@@ -148,6 +173,7 @@ export function ScheduleBoard({
                             background: "",
                             coverImage: "",
                             isFeatured: false,
+                            isComplete: false,
                           }
                         }
                       />

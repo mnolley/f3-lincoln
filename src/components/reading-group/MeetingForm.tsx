@@ -150,6 +150,16 @@ export function MeetingForm({
         Featured / This Month’s Book
       </label>
 
+      <label className="flex items-center gap-3 text-sm text-ink-muted">
+        <input
+          type="checkbox"
+          name="isComplete"
+          defaultChecked={meeting?.isComplete ?? false}
+          className="h-4 w-4 accent-red-600"
+        />
+        Complete — move to Past books
+      </label>
+
       {state?.error ? (
         <p className="text-sm text-f3-red" role="alert">
           {state.error}

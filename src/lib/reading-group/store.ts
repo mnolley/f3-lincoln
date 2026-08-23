@@ -58,6 +58,7 @@ function parseMeeting(raw: unknown): Meeting | null {
     background: asString(raw.background),
     coverImage: asString(raw.coverImage),
     isFeatured: asBoolean(raw.isFeatured),
+    isComplete: asBoolean(raw.isComplete),
   };
 }
 
@@ -224,13 +225,11 @@ function sortMeetings(meetings: Meeting[]): Meeting[] {
 }
 
 export function featuredMeeting(data: ReadingGroupData): Meeting | undefined {
-  const featured = data.meetings.find((m) => m.isFeatured);
+  const featured = data.meetings.find((m) => m.isFeatured && !m.isComplete);
   if (featured) return featured;
   const now = currentYearMonth();
-  return (
-    sortMeetings(data.meetings).find((m) => m.month === now) ??
-    sortMeetings(data.meetings).find((m) => m.month >= now)
-  );
+  const open = sortMeetings(data.meetings).filter((m) => !m.isComplete);
+  return open.find((m) => m.month === now) ?? open.find((m) => m.month >= now);
 }
 
 export function upcomingMeetings(data: ReadingGroupData, afterMonth?: string): Meeting[] {
@@ -272,11 +271,12 @@ export function upcomingDisplays(data: ReadingGroupData): MonthDisplay[] {
   const start = currentYearMonth();
   const months = new Set<string>();
   for (const meeting of data.meetings) {
-    if (meeting.month >= start) months.add(meeting.month);
+    if (!meeting.isComplete && meeting.month >= start) months.add(meeting.month);
   }
   for (const poll of data.polls) {
     if (poll.targetMonth >= start && !poll.winnerOptionId && poll.status !== "draft") {
-      months.add(poll.targetMonth);
+      const meeting = data.meetings.find((m) => m.month === poll.targetMonth);
+      if (!meeting?.isComplete) months.add(poll.targetMonth);
     }
   }
   return [...months].sort().map((month) => monthDisplay(data, month));
@@ -285,7 +285,7 @@ export function upcomingDisplays(data: ReadingGroupData): MonthDisplay[] {
 export function pastDisplays(data: ReadingGroupData): MonthDisplay[] {
   const start = currentYearMonth();
   return sortMeetings(data.meetings)
-    .filter((m) => m.month < start)
+    .filter((m) => m.isComplete || m.month < start)
     .reverse()
     .map((meeting) => monthDisplay(data, meeting.month));
 }
@@ -368,7 +368,8 @@ export async function upsertMeeting(
     bookQ: input.bookQ.trim(),
     background: input.background.trim(),
     coverImage: input.coverImage.trim(),
-    isFeatured: Boolean(input.isFeatured),
+    isFeatured: Boolean(input.isFeatured) && !Boolean(input.isComplete),
+    isComplete: Boolean(input.isComplete),
   };
 
   if (!/^\d{4}-\d{2}$/.test(meeting.month)) {
@@ -399,6 +400,18 @@ export async function upsertMeeting(
   const error = (await saveReadingGroup({ ...data, meetings: nextMeetings, polls: nextPolls }))
     .error;
   return { meeting, error };
+}
+
+export async function setMeetingComplete(
+  id: string,
+  isComplete: boolean
+): Promise<{ error?: string }> {
+  const data = await loadReadingGroup();
+  const meeting = data.meetings.find((m) => m.id === id);
+  if (!meeting) return { error: "Meeting not found." };
+  meeting.isComplete = isComplete;
+  if (isComplete) meeting.isFeatured = false;
+  return saveReadingGroup(data);
 }
 
 export async function deleteMeeting(id: string): Promise<{ error?: string }> {
@@ -533,6 +546,7 @@ export async function applyPollWinner(input: {
     background: existing?.background ?? "",
     coverImage: existing?.coverImage ?? "",
     isFeatured: existing?.isFeatured ?? poll.targetMonth === currentYearMonth(),
+    isComplete: existing?.isComplete ?? false,
   };
 
   const meetings = data.meetings.filter((m) => m.id !== meeting.id);

@@ -16,6 +16,7 @@ import {
   castVote,
   closePoll,
   deleteMeeting,
+  setMeetingComplete,
   upsertMeeting,
   upsertPoll,
 } from "@/lib/reading-group/store";
@@ -75,6 +76,7 @@ function meetingFromForm(formData: FormData, coverImage: string): MeetingInput {
     background: String(formData.get("background") ?? ""),
     coverImage,
     isFeatured: formData.get("isFeatured") === "on",
+    isComplete: formData.get("isComplete") === "on",
   };
 }
 
@@ -101,6 +103,16 @@ export async function saveMeetingAction(
   if (result.error) return { error: result.error };
   revalidateReadingGroup();
   return { ok: true };
+}
+
+export async function setMeetingCompleteAction(formData: FormData) {
+  const denied = await requireAdminAction();
+  if (denied) return;
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const complete = String(formData.get("complete") ?? "") === "1";
+  await setMeetingComplete(id, complete);
+  revalidateReadingGroup();
 }
 
 export async function deleteMeetingAction(formData: FormData) {
