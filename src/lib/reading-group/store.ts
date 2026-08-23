@@ -290,14 +290,26 @@ export function pastDisplays(data: ReadingGroupData): MonthDisplay[] {
     .map((meeting) => monthDisplay(data, meeting.month));
 }
 
-/** All months with a meeting or a non-draft poll, soonest first — for admin schedule. */
+function isArchivedRow(row: MonthDisplay, start: string): boolean {
+  return Boolean(row.meeting?.isComplete) || row.month < start;
+}
+
+/** Admin schedule: upcoming/future first (soonest at top), archived at the bottom. */
 export function adminScheduleDisplays(data: ReadingGroupData): MonthDisplay[] {
+  const start = currentYearMonth();
   const months = new Set<string>();
   for (const meeting of data.meetings) months.add(meeting.month);
   for (const poll of data.polls) {
     if (poll.targetMonth && poll.status !== "draft") months.add(poll.targetMonth);
   }
-  return [...months].sort((a, b) => a.localeCompare(b)).map((month) => monthDisplay(data, month));
+  const displays = [...months].map((month) => monthDisplay(data, month));
+  const upcoming = displays
+    .filter((row) => !isArchivedRow(row, start))
+    .sort((a, b) => a.month.localeCompare(b.month));
+  const archived = displays
+    .filter((row) => isArchivedRow(row, start))
+    .sort((a, b) => b.month.localeCompare(a.month));
+  return [...upcoming, ...archived];
 }
 
 export function tallyPoll(poll: Poll): PollResults {

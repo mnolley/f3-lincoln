@@ -6,7 +6,7 @@ import {
   deleteMeetingAction,
   setMeetingCompleteAction,
 } from "@/app/2nd-f/admin/actions";
-import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
+import { currentYearMonth, formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay, PollResults } from "@/lib/reading-group/types";
 import { AssignWinner } from "./AssignWinner";
 import { MeetingForm } from "./MeetingForm";
@@ -22,6 +22,9 @@ export function ScheduleBoard({
 }) {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const start = currentYearMonth();
+  const upcoming = rows.filter((row) => !row.meeting?.isComplete && row.month >= start);
+  const archived = rows.filter((row) => row.meeting?.isComplete || row.month < start);
 
   return (
     <div className="space-y-6">
@@ -57,8 +60,27 @@ export function ScheduleBoard({
         </p>
       ) : null}
 
+      {upcoming.length ? (
+        <p className="font-display text-xs font-bold uppercase tracking-[0.14em] text-f3-red">
+          Upcoming
+        </p>
+      ) : null}
       <ul className="space-y-4">
-        {rows.map((row) => {
+        {upcoming.map((row) => renderRow(row))}
+      </ul>
+
+      {archived.length ? (
+        <p className="pt-4 font-display text-xs font-bold uppercase tracking-[0.14em] text-ink-dim">
+          Archive
+        </p>
+      ) : null}
+      <ul className="space-y-4">
+        {archived.map((row) => renderRow(row))}
+      </ul>
+    </div>
+  );
+
+  function renderRow(row: MonthDisplay) {
           const poll = row.poll;
           const meeting = row.meeting;
           const results = poll ? resultsById[poll.id] : undefined;
@@ -210,8 +232,5 @@ export function ScheduleBoard({
               ) : null}
             </li>
           );
-        })}
-      </ul>
-    </div>
-  );
+  }
 }
