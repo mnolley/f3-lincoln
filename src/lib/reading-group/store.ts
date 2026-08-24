@@ -312,8 +312,14 @@ export function adminScheduleDisplays(data: ReadingGroupData): MonthDisplay[] {
   return [...upcoming, ...archived];
 }
 
+/** Rank 1 = 10 pts, 2 = 6, 3 = 4, 4 = 3, 5 = 2 */
+export const RANK_POINTS = [0, 10, 6, 4, 3, 2] as const;
+
+export function pointsForRank(rank: number): number {
+  return RANK_POINTS[rank] ?? 0;
+}
+
 export function tallyPoll(poll: Poll): PollResults {
-  const n = poll.options.length;
   const byId = new Map(
     poll.options.map((opt) => [
       opt.id,
@@ -336,7 +342,7 @@ export function tallyPoll(poll: Poll): PollResults {
       const rank = index + 1;
       row.rankSum += rank;
       row.rankedCount += 1;
-      row.bordaPoints += Math.max(n - rank + 1, 0);
+      row.bordaPoints += pointsForRank(rank);
       if (rank === 1) row.firstPlace += 1;
     });
   }
@@ -514,15 +520,17 @@ export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?
   nextPolls.push(poll);
 
   const error = (await saveReadingGroup({ ...data, polls: nextPolls })).error;
-  return { poll, error };
+  if (error) return { poll, error };
+
+  if (poll.status === "closed" && !poll.winnerOptionId) {
+    const assigned = await applyPollWinner({ pollId: poll.id });
+    if (assigned.error) return { poll, error: assigned.error };
+  }
+  return { poll };
 }
 
 export async function closePoll(pollId: string): Promise<{ error?: string }> {
-  const data = await loadReadingGroup();
-  const poll = data.polls.find((p) => p.id === pollId);
-  if (!poll) return { error: "Poll not found." };
-  poll.status = "closed";
-  return saveReadingGroup(data);
+  return applyPollWinner({ pollId });
 }
 
 export async function applyPollWinner(input: {

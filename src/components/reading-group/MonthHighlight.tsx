@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookQ } from "@/components/reading-group/BookQ";
 import { CoverImage } from "@/components/reading-group/CoverImage";
 import { PollVoteForm } from "@/components/reading-group/PollVoteForm";
@@ -8,9 +9,11 @@ import { photoForPaxName, type PaxPhotoMap } from "@/lib/slack/users";
 export async function MonthHighlight({
   display,
   paxPhotos,
+  canVote = false,
 }: {
   display: MonthDisplay;
   paxPhotos?: PaxPhotoMap;
+  canVote?: boolean;
 }) {
   const { month, meeting, poll } = display;
   const monthLabel = formatTargetMonth(month);
@@ -23,11 +26,35 @@ export async function MonthHighlight({
           {poll.title || "Pick next month’s book"}
         </h2>
         <p className="mt-2 text-sm text-ink-muted">
-          Rank the books below. The winner becomes the book for {monthLabel} once the poll
-          closes.
+          Rankings: 1st=10 pts, 2nd=6, 3rd=4, 4th=3, 5th=2. The top score becomes the book
+          for {monthLabel} when the poll closes. Log in to vote.
         </p>
         <div className="mt-6">
-          <PollVoteForm poll={poll} publicView />
+          {canVote ? (
+            <PollVoteForm poll={poll} publicView />
+          ) : (
+            <>
+              <ul className="space-y-2">
+                {poll.options.map((option) => (
+                  <li
+                    key={option.id}
+                    className="rounded-md border border-gloom-border bg-gloom-deep px-4 py-3"
+                  >
+                    <div className="font-medium text-white">{option.title}</div>
+                    {option.author ? (
+                      <div className="text-xs text-ink-dim">{option.author}</div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/2nd-f/admin?next=${encodeURIComponent(`/2nd-f/reading-group/poll/${month}`)}`}
+                className="btn btn-primary mt-6"
+              >
+                Log in to vote
+              </Link>
+            </>
+          )}
         </div>
       </section>
     );

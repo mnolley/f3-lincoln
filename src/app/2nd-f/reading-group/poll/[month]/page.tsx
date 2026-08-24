@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/PageShell";
 import { MonthHighlight } from "@/components/reading-group/MonthHighlight";
 import { formatTargetMonth } from "@/lib/reading-group/dates";
+import { isReadingGroupAdmin } from "@/lib/reading-group/auth";
 import { loadReadingGroup, monthDisplay } from "@/lib/reading-group/store";
 
 export const dynamic = "force-dynamic";
@@ -28,16 +29,17 @@ export default async function MonthPollPage({ params }: Props) {
   const data = await loadReadingGroup();
   const display = monthDisplay(data, month);
   if (!display.poll || display.poll.status === "draft") notFound();
+  const canVote = await isReadingGroupAdmin();
 
   return (
     <PageShell
       eyebrow="2nd F · Reading Group"
       title={display.poll.title || "Book vote"}
-      intro={`Poll for ${formatTargetMonth(month)}. Set up in admin; anyone can rank the books here.`}
+      intro={`Poll for ${formatTargetMonth(month)}. The pack can see the options here; log in with the Gloom password to rank them.`}
       introWide
     >
       <div className="space-y-8">
-        <MonthHighlight display={display} />
+        <MonthHighlight display={display} canVote={canVote} />
         <p>
           <Link
             href="/2nd-f/reading-group"

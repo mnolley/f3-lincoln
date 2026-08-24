@@ -16,20 +16,25 @@ export const dynamic = "force-dynamic";
 export default async function AdminSchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const authed = await isReadingGroupAdmin();
   const params = await searchParams;
+  const next =
+    params.next?.startsWith("/2nd-f/") && !params.next.includes("://")
+      ? params.next
+      : undefined;
 
   if (!authed) {
     return (
       <PageShell
         eyebrow="2nd F · Restricted"
-        title="Admin Login"
-        intro="Password-protected tools to manage the Reading Group calendar and book poll."
+        title="Log in to vote"
+        intro="Enter the Gloom password to rank the books or manage the Reading Group."
       >
         <LoginForm
           error={params.error === "1" ? "Wrong password. Try again, HIM." : undefined}
+          next={next}
         />
       </PageShell>
     );
@@ -43,7 +48,7 @@ export default async function AdminSchedulePage({
     <PageShell
       eyebrow="2nd F · Admin"
       title="Schedule"
-      intro="Each month shows its poll while voting is open. After you close it, post the winner — or override with another book."
+      intro="Each month shows its poll while voting is open. Closing a poll selects the top-scoring book for that month (you can still override)."
     >
       <AdminNav current="schedule" />
       <ScheduleBoard rows={rows} resultsById={resultsById} />

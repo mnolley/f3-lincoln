@@ -19,9 +19,17 @@ function dest(request: Request, path: string) {
   return new URL(path, request.url);
 }
 
+function safeNext(raw: string): string {
+  if (raw.startsWith("/2nd-f/") && !raw.startsWith("//") && !raw.includes("://")) {
+    return raw;
+  }
+  return "/2nd-f/admin";
+}
+
 export async function POST(request: Request) {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "login");
+  const next = safeNext(String(form.get("next") ?? ""));
 
   if (intent === "logout") {
     const res = NextResponse.redirect(dest(request, "/2nd-f/reading-group"), 303);
@@ -31,11 +39,11 @@ export async function POST(request: Request) {
 
   const password = String(form.get("password") ?? "");
   if (!checkAdminPassword(password)) {
-    const res = NextResponse.redirect(dest(request, "/2nd-f/admin?error=1"), 303);
-    return res;
+    const err = next !== "/2nd-f/admin" ? `/2nd-f/admin?error=1&next=${encodeURIComponent(next)}` : "/2nd-f/admin?error=1";
+    return NextResponse.redirect(dest(request, err), 303);
   }
 
-  const res = NextResponse.redirect(dest(request, "/2nd-f/admin"), 303);
+  const res = NextResponse.redirect(dest(request, next), 303);
   res.cookies.set(ADMIN_COOKIE, sessionToken(), cookieOptions());
   return res;
 }

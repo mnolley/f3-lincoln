@@ -10,8 +10,8 @@ export function PollResultsPanel({ results }: { results: PollResultsType }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-muted">
-        {results.voteCount} ranking{results.voteCount === 1 ? "" : "s"} · points use Borda
-        (1st = {results.tallies.length} pts)
+        {results.voteCount} ranking{results.voteCount === 1 ? "" : "s"} · 1st=10, 2nd=6, 3rd=4,
+        4th=3, 5th=2
       </p>
       <ol className="space-y-3">
         {results.tallies.map((row, index) => (

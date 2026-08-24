@@ -1,4 +1,4 @@
-export function LoginForm({ error }: { error?: string }) {
+export function LoginForm({ error, next }: { error?: string; next?: string }) {
   return (
     <div className="mx-auto max-w-md">
       <div className="card-panel p-6 sm:p-8">
@@ -12,6 +12,7 @@ export function LoginForm({ error }: { error?: string }) {
         </p>
         <form action="/api/2nd-f/auth" method="post" className="mt-6 space-y-4">
           <input type="hidden" name="intent" value="login" />
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <div>
             <label
               htmlFor="reading-group-password"

@@ -191,6 +191,9 @@ export async function votePollAction(
   _prev: { error?: string; ok?: boolean } | undefined,
   formData: FormData
 ): Promise<{ error?: string; ok?: boolean }> {
+  const denied = await requireAdminAction();
+  if (denied) return { error: "Log in to vote." };
+
   const pollId = String(formData.get("pollId") ?? "");
   const optionIds = formData.getAll("optionId").map((v) => String(v));
   const ranking = optionIds
