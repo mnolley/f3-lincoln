@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BookQ } from "@/components/reading-group/BookQ";
 import { CoverImage } from "@/components/reading-group/CoverImage";
 import { formatMeetingWhen, formatTargetMonth } from "@/lib/reading-group/dates";
@@ -38,6 +39,9 @@ export async function MonthHighlight({
             </li>
           ))}
         </ul>
+        <Link href="/2nd-f/admin" className="btn btn-primary mt-6">
+          Log in to vote
+        </Link>
       </section>
     );
   }
