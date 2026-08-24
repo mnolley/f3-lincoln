@@ -20,7 +20,11 @@ function dest(request: Request, path: string) {
 }
 
 function safeNext(raw: string): string {
-  if (raw.startsWith("/2nd-f/") && !raw.startsWith("//") && !raw.includes("://")) {
+  if (
+    (raw === "/2nd-f/admin" || raw.startsWith("/2nd-f/admin/")) &&
+    !raw.startsWith("//") &&
+    !raw.includes("://")
+  ) {
     return raw;
   }
   return "/2nd-f/admin";

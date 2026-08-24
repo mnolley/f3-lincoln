@@ -5,13 +5,7 @@ import { votePollAction } from "@/app/2nd-f/admin/actions";
 import { formatTargetMonth } from "@/lib/reading-group/dates";
 import type { Poll } from "@/lib/reading-group/types";
 
-export function PollVoteForm({
-  poll,
-  publicView = false,
-}: {
-  poll: Poll;
-  publicView?: boolean;
-}) {
+export function PollVoteForm({ poll }: { poll: Poll }) {
   const [state, formAction, pending] = useActionState(votePollAction, undefined);
   const [ranks, setRanks] = useState<Record<string, string>>({});
 
@@ -22,17 +16,13 @@ export function PollVoteForm({
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="pollId" value={poll.id} />
       <div>
-        {publicView ? null : (
-          <>
-            <p className="section-label">Active poll</p>
-            <h3 className="mt-1 font-display text-xl font-bold uppercase text-white">{poll.title}</h3>
-            <p className="mt-1 text-sm text-ink-dim">
-              {poll.targetMonth ? `Month: ${formatTargetMonth(poll.targetMonth)}` : null}
-              {poll.deadline ? ` · Deadline ${poll.deadline}` : null}
-            </p>
-          </>
-        )}
-        <p className={`${publicView ? "" : "mt-2"} text-sm text-ink-muted`}>
+        <p className="section-label">Active poll</p>
+        <h3 className="mt-1 font-display text-xl font-bold uppercase text-white">{poll.title}</h3>
+        <p className="mt-1 text-sm text-ink-dim">
+          {poll.targetMonth ? `Month: ${formatTargetMonth(poll.targetMonth)}` : null}
+          {poll.deadline ? ` · Deadline ${poll.deadline}` : null}
+        </p>
+        <p className="mt-2 text-sm text-ink-muted">
           Rank every book. <strong className="text-ink">1</strong> is your top choice.
         </p>
       </div>

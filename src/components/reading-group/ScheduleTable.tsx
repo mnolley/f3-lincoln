@@ -49,14 +49,7 @@ export function ScheduleTable({
                     >
                       {row.poll.title || "Book vote"}
                     </Link>
-                    <div className="text-xs">
-                      <Link
-                        href={`/2nd-f/reading-group/poll/${row.month}`}
-                        className="text-f3-red hover:underline"
-                      >
-                        Voting open →
-                      </Link>
-                    </div>
+                    <div className="text-xs text-ink-dim">Vote open — rank on admin</div>
                   </>
                 ) : row.poll?.status === "closed" && !row.poll.winnerOptionId ? (
                   <>

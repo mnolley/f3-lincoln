@@ -21,7 +21,9 @@ export default async function AdminSchedulePage({
   const authed = await isReadingGroupAdmin();
   const params = await searchParams;
   const next =
-    params.next?.startsWith("/2nd-f/") && !params.next.includes("://")
+    params.next &&
+    (params.next === "/2nd-f/admin" || params.next.startsWith("/2nd-f/admin/")) &&
+    !params.next.includes("://")
       ? params.next
       : undefined;
 

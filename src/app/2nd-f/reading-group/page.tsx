@@ -10,7 +10,6 @@ import {
   pastDisplays,
   upcomingDisplays,
 } from "@/lib/reading-group/store";
-import { isReadingGroupAdmin } from "@/lib/reading-group/auth";
 import { fetchSlackUserDirectory, type PaxPhotoMap } from "@/lib/slack/users";
 
 export const metadata: Metadata = {
@@ -34,7 +33,6 @@ export default async function ReadingGroupPage() {
   const upcoming = upcomingDisplays(data);
   const past = pastDisplays(data);
   const paxPhotos = await loadPaxPhotos();
-  const canVote = await isReadingGroupAdmin();
 
   return (
     <PageShell
@@ -56,7 +54,7 @@ export default async function ReadingGroupPage() {
           </p>
         </div>
 
-        <MonthHighlight display={featured} paxPhotos={paxPhotos} canVote={canVote} />
+        <MonthHighlight display={featured} paxPhotos={paxPhotos} />
 
         <section>
           <p className="section-label">Calendar</p>
