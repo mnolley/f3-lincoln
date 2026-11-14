@@ -5,9 +5,9 @@ import {
 import {
   loadCachedQs,
   mergeQClaims,
-  saveCachedQs,
+  syncCachedQs,
   type CachedQClaim,
-} from "@/lib/db/qs-store";
+} from "@/lib/storage/q-claims";
 import { fetchNationUpcomingQs } from "@/lib/f3nation/upcoming-qs";
 import type { SlackHistoryResponse, SlackMessage } from "./types";
 import {
@@ -176,7 +176,11 @@ function applyClaims(
 
 /**
  * Next N beatdowns: AO calendar slots, enriched with Q/title from Slack
- * (#sparta Paxminer posts + #q-schedule + preblasts) and the daily blob cache.
+ * (#sparta Paxminer posts + #q-schedule + preblasts) and the Q claims cache
+ * in Supabase.
+ *
+ * `persist: true` is for the cron only: it writes claims that changed. Pages
+ * must call with persist false (the default) so render never writes.
  */
 export async function fetchUpcomingBeatdowns(options?: {
   count?: number;
@@ -186,12 +190,15 @@ export async function fetchUpcomingBeatdowns(options?: {
   error?: string;
   slackScheduleOk?: boolean;
   cachedClaims?: number;
+  claimsWritten?: number;
 }> {
   const count = options?.count ?? 3;
   const persist = options?.persist ?? false;
   const base = computeUpcomingFromAos(count);
-  const cached = await loadCachedQs();
+  const cacheRead = await loadCachedQs();
+  const cached = cacheRead.claims;
   const notes: string[] = [];
+  if (cacheRead.error) console.error("Q claims cache read failed:", cacheRead.error);
 
   const nation = await fetchNationUpcomingQs();
   if (nation.error) notes.push(nation.error);
@@ -202,12 +209,18 @@ export async function fetchUpcomingBeatdowns(options?: {
       cached,
       nation.claims.map((c) => ({ ...c, updatedAt: new Date().toISOString() }))
     );
-    if (persist) await saveCachedQs(merged);
+    let claimsWritten = 0;
+    if (persist && !cacheRead.error) {
+      const saved = await syncCachedQs(cached, merged);
+      if (saved.error) notes.push(saved.error);
+      claimsWritten = saved.written;
+    }
     return {
       slots: applyClaims(base, [...nation.claims, ...merged]),
       error: notes.length ? notes.join(" ") : undefined,
       slackScheduleOk: false,
       cachedClaims: merged.length,
+      claimsWritten,
     };
   }
 
@@ -238,9 +251,11 @@ export async function fetchUpcomingBeatdowns(options?: {
   const nationRows = nation.claims.map((c) => ({ ...c, updatedAt: now }));
   const mergedClaims = mergeQClaims(cached, [...liveClaims, ...nationRows]);
 
-  if (persist) {
-    const saved = await saveCachedQs(mergedClaims);
+  let claimsWritten = 0;
+  if (persist && !cacheRead.error) {
+    const saved = await syncCachedQs(cached, mergedClaims);
     if (saved.error) notes.push(saved.error);
+    claimsWritten = saved.written;
   }
 
   return {
@@ -249,5 +264,6 @@ export async function fetchUpcomingBeatdowns(options?: {
     slackScheduleOk:
       messages.length > 0 && !missing.includes(SPARTA_CHANNEL_ID),
     cachedClaims: mergedClaims.length,
+    claimsWritten,
   };
 }

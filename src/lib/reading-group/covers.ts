@@ -1,15 +1,13 @@
-import { put } from "@vercel/blob";
 import { promises as fs } from "fs";
 import path from "path";
+import { isStorageConfigured } from "@/lib/storage/client";
+import { putCover } from "@/lib/storage/covers";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
-export const COVER_BLOB_PREFIX = "reading-group/covers/";
-
-function isBlobConfigured(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
-}
+/** Public URL prefix; covers are served by /api/2nd-f/covers/[filename]. */
+export const COVER_URL_PREFIX = "/api/2nd-f/covers/";
 
 function extensionFor(type: string, filename: string): string {
   const fromName = path.extname(filename).toLowerCase().replace(".", "");
@@ -32,23 +30,17 @@ export async function uploadCoverImage(file: File): Promise<{ url?: string; erro
 
   const ext = extensionFor(file.type, file.name);
   const filename = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const key = `${COVER_BLOB_PREFIX}${filename}`;
   const bytes = Buffer.from(await file.arrayBuffer());
   const contentType = file.type || `image/${ext === "jpg" ? "jpeg" : ext}`;
 
-  if (isBlobConfigured()) {
-    try {
-      await put(key, bytes, {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType,
-        cacheControlMaxAge: 60 * 60 * 24 * 30,
-      });
-      return { url: `/api/2nd-f/covers/${filename}` };
-    } catch (e) {
-      return { error: e instanceof Error ? e.message : "Cover upload failed." };
-    }
+  if (isStorageConfigured()) {
+    const saved = await putCover(filename, new Uint8Array(bytes), contentType);
+    if (saved.error) return { error: saved.error };
+    return { url: `${COVER_URL_PREFIX}${filename}` };
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return { error: "Cover storage is not configured (set the Supabase env vars)." };
   }
 
   try {
@@ -61,7 +53,7 @@ export async function uploadCoverImage(file: File): Promise<{ url?: string; erro
       error:
         e instanceof Error
           ? e.message
-          : "Could not save the cover. On Vercel, set BLOB_READ_WRITE_TOKEN.",
+          : "Could not save the cover locally.",
     };
   }
 }

@@ -1,5 +1,4 @@
-import { get } from "@vercel/blob";
-import { COVER_BLOB_PREFIX } from "@/lib/reading-group/covers";
+import { getCover } from "@/lib/storage/covers";
 
 export const dynamic = "force-dynamic";
 
@@ -22,20 +21,22 @@ export async function GET(
 
   const ext = filename.split(".").pop()?.toLowerCase() ?? "";
   const contentType = TYPES[ext] || "application/octet-stream";
-  const key = `${COVER_BLOB_PREFIX}${filename}`;
 
-  try {
-    const result = await get(key, { access: "private", useCache: false });
-    if (!result?.stream) {
-      return new Response("Not found", { status: 404 });
-    }
-    return new Response(result.stream, {
-      headers: {
-        "Content-Type": result.blob.contentType || contentType,
-        "Cache-Control": "public, max-age=86400",
-      },
+  const result = await getCover(filename);
+  if (!result.body) {
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": "public, max-age=60" },
     });
-  } catch {
-    return new Response("Not found", { status: 404 });
   }
+  return new Response(result.body, {
+    headers: {
+      "Content-Type":
+        result.contentType && result.contentType !== "application/octet-stream"
+          ? result.contentType
+          : contentType,
+      // Filenames are unique per upload, so the CDN can cache them for a long time.
+      "Cache-Control": "public, max-age=86400, s-maxage=2592000, immutable",
+    },
+  });
 }

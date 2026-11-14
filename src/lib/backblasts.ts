@@ -1,8 +1,5 @@
-import {
-  isArchiveConfigured,
-  loadArchivedBackblasts,
-  upsertBackblasts,
-} from "@/lib/db/backblasts-store";
+import { isStorageConfigured } from "@/lib/storage/client";
+import { loadArchivedBackblasts, syncBackblasts, type SyncResult } from "@/lib/storage/backblasts";
 import {
   fetchSlackBackblastById as fetchSlackById,
   fetchSlackBackblasts,
@@ -14,8 +11,6 @@ export type GetBackblastsResult = {
   error?: string;
   /** True when at least some rows came from the durable archive */
   fromArchive?: boolean;
-  /** How many were written to the archive this request */
-  archivedCount?: number;
 };
 
 function mergePosts(
@@ -34,16 +29,17 @@ function mergePosts(
 }
 
 /**
- * Source of truth for backblasts:
- * 1. Pull live posts from Slack
- * 2. Persist them to Supabase archive
- * 3. Merge with everything already archived (so deleted Slack posts remain)
+ * Source of truth for backblasts, read-only (safe during render and ISR):
+ * live Slack posts merged in memory with the Supabase archive, so posts that
+ * rolled off Slack stay on the site. The archive is only written by the cron
+ * (see archiveRecentBackblasts). If the archive is unreachable the page still
+ * renders from Slack alone.
  */
 export async function getBackblasts(options?: {
   limit?: number;
   maxPages?: number;
 }): Promise<GetBackblastsResult> {
-  const archiveEnabled = isArchiveConfigured();
+  const archiveEnabled = isStorageConfigured();
 
   const [slackResult, archiveResult] = await Promise.all([
     fetchSlackBackblasts(options),
@@ -52,15 +48,6 @@ export async function getBackblasts(options?: {
       : Promise.resolve({ posts: [] as ParsedBackblast[], error: undefined }),
   ]);
 
-  let archivedCount = 0;
-  let archiveWriteError: string | undefined;
-
-  if (slackResult.posts.length && archiveEnabled) {
-    const write = await upsertBackblasts(slackResult.posts);
-    archivedCount = write.saved;
-    archiveWriteError = write.error;
-  }
-
   const posts = mergePosts(archiveResult.posts ?? [], slackResult.posts);
 
   // Prefer data over hard failure when either source has posts
@@ -68,28 +55,21 @@ export async function getBackblasts(options?: {
     const error =
       slackResult.error ||
       archiveResult.error ||
-      (archiveEnabled
-        ? "No backblasts found in Slack or the archive."
-        : undefined);
+      (archiveEnabled ? "No backblasts found in Slack or the archive." : undefined);
     return { posts: [], error };
   }
 
+  if (archiveResult.error) {
+    console.error("backblast archive read failed:", archiveResult.error);
+  }
+
   const warnings: string[] = [];
-  if (slackResult.error) {
-    warnings.push(`Slack: ${slackResult.error}`);
-  }
-  if (archiveResult.error && archiveResult.error !== "Archive not configured") {
-    warnings.push(`Archive read: ${archiveResult.error}`);
-  }
-  if (archiveWriteError) {
-    warnings.push(`Archive save: ${archiveWriteError}`);
-  }
+  if (slackResult.error) warnings.push(`Slack: ${slackResult.error}`);
 
   return {
     posts,
     error: warnings.length ? warnings.join(" · ") : undefined,
     fromArchive: (archiveResult.posts?.length ?? 0) > 0,
-    archivedCount,
   };
 }
 
@@ -105,16 +85,32 @@ export async function getBackblastById(
 
   if (post) return { post };
 
-  // Fallback: direct Slack lookup (may fail if message is gone)
+  // Fallback: direct Slack lookup (may fail if message is gone). No archive
+  // write here; the cron archives it on its next run.
   const slack = await fetchSlackById(id);
-  if (slack.post) {
-    if (isArchiveConfigured()) {
-      await upsertBackblasts([slack.post]);
-    }
-    return { post: slack.post };
-  }
+  if (slack.post) return { post: slack.post };
 
   return {
     error: slack.error || error || "Backblast not found",
+  };
+}
+
+/**
+ * Cron only: pull recent Slack backblasts and upsert the ones that are new or
+ * changed into the archive. Unchanged posts cause no writes.
+ */
+export async function archiveRecentBackblasts(options?: {
+  limit?: number;
+  maxPages?: number;
+}): Promise<SyncResult & { fetched: number }> {
+  const slack = await fetchSlackBackblasts({ limit: 200, maxPages: 8, ...options });
+  if (!slack.posts.length) {
+    return { fetched: 0, inserted: 0, updated: 0, unchanged: 0, error: slack.error };
+  }
+  const result = await syncBackblasts(slack.posts);
+  return {
+    ...result,
+    fetched: slack.posts.length,
+    error: [slack.error, result.error].filter(Boolean).join(" · ") || undefined,
   };
 }
