@@ -13,11 +13,11 @@ export const metadata: Metadata = {
     "F3 Lincoln AO Sparta — Mon/Wed/Fri 5:30–6:15 AM. Bootcamp midweek, Muscle Beach Fridays. Optional 5:00 AM pre-run.",
 };
 
-// Refresh upcoming Q claims + weather about every 5 minutes
+// Re-read upcoming Q claims + weather about every 5 minutes (read-only; the cron writes)
 export const revalidate = 300;
 
 export default async function LocationsPage() {
-  const { slots, error } = await fetchUpcomingBeatdowns({ count: 3, persist: true });
+  const { slots, error } = await fetchUpcomingBeatdowns({ count: 3 });
   const weatherByYmd = await fetchBeatdownWeather(slots.map((s) => s.ymd));
 
   return (

@@ -1,6 +1,11 @@
-import { get, put } from "@vercel/blob";
 import { promises as fs } from "fs";
 import path from "path";
+import { isStorageConfigured } from "@/lib/storage/client";
+import {
+  applyReadingGroupDiff,
+  diffReadingGroup,
+  loadReadingGroupRows,
+} from "@/lib/storage/reading-group";
 import { currentYearMonth } from "./dates";
 import type {
   Meeting,
@@ -13,12 +18,7 @@ import type {
   ReadingGroupData,
 } from "./types";
 
-const BLOB_PATH = "reading-group/data.json";
 const LOCAL_PATH = path.join(process.cwd(), "data", "reading-group.json");
-
-function isBlobConfigured(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
-}
 
 function emptyData(): ReadingGroupData {
   return { meetings: [], polls: [] };
@@ -111,7 +111,8 @@ function parsePoll(raw: unknown): Poll | null {
   };
 }
 
-function parseData(raw: unknown): ReadingGroupData {
+/** Parse the legacy Blob/seed JSON document into typed data. */
+export function parseReadingGroupData(raw: unknown): ReadingGroupData {
   if (!isRecord(raw)) return emptyData();
   return {
     meetings: Array.isArray(raw.meetings)
@@ -123,94 +124,115 @@ function parseData(raw: unknown): ReadingGroupData {
   };
 }
 
-async function streamToString(stream: ReadableStream<Uint8Array>): Promise<string> {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let out = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    out += decoder.decode(value, { stream: true });
-  }
-  out += decoder.decode();
-  return out;
-}
-
-async function loadFromBlob(): Promise<ReadingGroupData | null> {
-  if (!isBlobConfigured()) return null;
-  try {
-    const result = await get(BLOB_PATH, { access: "private", useCache: false });
-    if (!result?.stream) return null;
-    const text = await streamToString(result.stream);
-    if (!text.trim()) return null;
-    return parseData(JSON.parse(text) as unknown);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "";
-    if (/not found|404|BlobNotFound/i.test(msg)) return null;
-    console.error("reading-group blob load failed", e);
-    return null;
-  }
-}
-
 async function loadFromFile(): Promise<ReadingGroupData> {
   try {
     const text = await fs.readFile(LOCAL_PATH, "utf8");
-    return parseData(JSON.parse(text) as unknown);
+    return parseReadingGroupData(JSON.parse(text) as unknown);
   } catch {
     return emptyData();
   }
 }
 
-function mergeSeedMeetings(primary: ReadingGroupData, seed: ReadingGroupData): ReadingGroupData {
+/**
+ * Add bundled seed meetings (by month) and seed polls (by id and target month)
+ * that the database does not have yet. Nothing is written here; a seed row is
+ * saved on the first write that touches it.
+ */
+function mergeSeed(primary: ReadingGroupData, seed: ReadingGroupData): ReadingGroupData {
   const months = new Set(primary.meetings.map((m) => m.month));
-  const extra = seed.meetings.filter((m) => !months.has(m.month));
-  if (!extra.length) return primary;
-  return { ...primary, meetings: [...primary.meetings, ...extra] };
+  const extraMeetings = seed.meetings.filter((m) => !months.has(m.month));
+  const pollIds = new Set(primary.polls.map((p) => p.id));
+  const pollMonths = new Set(primary.polls.map((p) => p.targetMonth));
+  const extraPolls = seed.polls.filter((p) => !pollIds.has(p.id) && !pollMonths.has(p.targetMonth));
+  if (!extraMeetings.length && !extraPolls.length) return primary;
+  return {
+    meetings: [...primary.meetings, ...extraMeetings],
+    polls: [...primary.polls, ...extraPolls],
+  };
 }
 
-export async function loadReadingGroup(): Promise<ReadingGroupData> {
+function clone(data: ReadingGroupData): ReadingGroupData {
+  return structuredClone(data);
+}
+
+type ReadingGroupState = {
+  /** What pages show: database rows plus bundled seed months and polls not yet in the database. */
+  data: ReadingGroupData;
+  /** Database rows only, as loaded. Saves write the difference against this. */
+  base: ReadingGroupData;
+  /** False when storage is missing or unreachable; writes are refused. */
+  writable: boolean;
+  error?: string;
+};
+
+async function loadState(): Promise<ReadingGroupState> {
   const seed = await loadFromFile();
-  const blob = await loadFromBlob();
-  if (!blob) return seed;
-  const merged = mergeSeedMeetings(blob, seed);
-  if (merged.meetings.length > blob.meetings.length) {
-    await saveReadingGroup(merged);
+  const db = await loadReadingGroupRows();
+  if (!db.data) {
+    if (db.error && db.error !== "Storage not configured") {
+      console.error("reading-group storage read failed, using seed data:", db.error);
+    }
+    return { data: seed, base: emptyData(), writable: false, error: db.error };
   }
-  return merged;
+  return {
+    data: mergeSeed(clone(db.data), seed),
+    base: clone(db.data),
+    writable: true,
+  };
 }
 
-export async function saveReadingGroup(
-  data: ReadingGroupData
-): Promise<{ error?: string }> {
-  const payload = JSON.stringify(data, null, 2);
+/**
+ * Read-only load for pages. Never writes. Falls back to the bundled seed file
+ * (data/reading-group.json) when storage is unreachable.
+ */
+export async function loadReadingGroup(): Promise<ReadingGroupData> {
+  return (await loadState()).data;
+}
 
-  if (isBlobConfigured()) {
+const STORAGE_DOWN =
+  "Reading Group storage is unavailable right now, so changes cannot be saved. Try again in a few minutes.";
+
+/** Load for a write action. Seed months are written to the database on the first save that touches them. */
+async function loadForUpdate(): Promise<{ data: ReadingGroupData; base: ReadingGroupData; error?: string }> {
+  const state = await loadState();
+  if (!state.writable) {
+    if (process.env.NODE_ENV !== "production" && state.error === "Storage not configured") {
+      return { data: state.data, base: clone(state.data) };
+    }
+    return { data: state.data, base: state.base, error: STORAGE_DOWN };
+  }
+  return { data: state.data, base: state.base };
+}
+
+/**
+ * Persist only rows that differ from `base`. With no Supabase env vars in local
+ * dev, falls back to writing data/reading-group.json.
+ */
+export async function saveReadingGroup(
+  data: ReadingGroupData,
+  base: ReadingGroupData
+): Promise<{ error?: string }> {
+  if (!isStorageConfigured()) {
+    if (process.env.NODE_ENV === "production") {
+      return { error: "Reading Group storage is not configured (set the Supabase env vars)." };
+    }
     try {
-      await put(BLOB_PATH, payload, {
-        access: "private",
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        contentType: "application/json",
-        cacheControlMaxAge: 60,
-      });
+      await fs.mkdir(path.dirname(LOCAL_PATH), { recursive: true });
+      await fs.writeFile(LOCAL_PATH, `${JSON.stringify(data, null, 2)}\n`, "utf8");
       return {};
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Blob save failed" };
+      return { error: e instanceof Error ? e.message : "Could not write reading-group.json." };
     }
   }
+  return applyReadingGroupDiff(diffReadingGroup(base, data));
+}
 
-  try {
-    await fs.mkdir(path.dirname(LOCAL_PATH), { recursive: true });
-    await fs.writeFile(LOCAL_PATH, `${payload}\n`, "utf8");
-    return {};
-  } catch (e) {
-    return {
-      error:
-        e instanceof Error
-          ? e.message
-          : "Could not write reading-group.json. On Vercel, set BLOB_READ_WRITE_TOKEN.",
-    };
-  }
+async function saveFrom(
+  loaded: { base: ReadingGroupData; error?: string },
+  next: ReadingGroupData
+): Promise<{ error?: string }> {
+  if (loaded.error) return { error: loaded.error };
+  return saveReadingGroup(next, loaded.base);
 }
 
 function sortMeetings(meetings: Meeting[]): Meeting[] {
@@ -369,7 +391,8 @@ export function tallyPoll(poll: Poll): PollResults {
 export async function upsertMeeting(
   input: MeetingInput
 ): Promise<{ meeting: Meeting; error?: string }> {
-  const data = await loadReadingGroup();
+  const loaded = await loadForUpdate();
+  const { data } = loaded;
   const id = input.id?.trim() || newId("mtg");
   const date = input.date.trim();
   let month = input.month.trim();
@@ -415,7 +438,7 @@ export async function upsertMeeting(
     return p;
   });
 
-  const error = (await saveReadingGroup({ ...data, meetings: nextMeetings, polls: nextPolls }))
+  const error = (await saveFrom(loaded, { ...data, meetings: nextMeetings, polls: nextPolls }))
     .error;
   return { meeting, error };
 }
@@ -424,21 +447,23 @@ export async function setMeetingComplete(
   id: string,
   isComplete: boolean
 ): Promise<{ error?: string }> {
-  const data = await loadReadingGroup();
+  const loaded = await loadForUpdate();
+  const { data } = loaded;
   const meeting = data.meetings.find((m) => m.id === id);
   if (!meeting) return { error: "Meeting not found." };
   meeting.isComplete = isComplete;
   if (isComplete) meeting.isFeatured = false;
-  return saveReadingGroup(data);
+  return saveFrom(loaded, data);
 }
 
 export async function deleteMeeting(id: string): Promise<{ error?: string }> {
-  const data = await loadReadingGroup();
+  const loaded = await loadForUpdate();
+  const { data } = loaded;
   const meetings = data.meetings.filter((m) => m.id !== id);
   if (meetings.length === data.meetings.length) {
     return { error: "Meeting not found." };
   }
-  return saveReadingGroup({ ...data, meetings });
+  return saveFrom(loaded, { ...data, meetings });
 }
 
 function normalizePollOptions(input: PollInput["options"]) {
@@ -481,7 +506,8 @@ function stubPoll(
 export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?: string }> {
   const options = normalizePollOptions(input.options);
   const id = input.id?.trim() || newId("poll");
-  const data = await loadReadingGroup();
+  const loaded = await loadForUpdate();
+  const { data } = loaded;
   const existing = data.polls.find((p) => p.id === id);
   const month = input.targetMonth.trim();
 
@@ -519,7 +545,7 @@ export async function upsertPoll(input: PollInput): Promise<{ poll: Poll; error?
   }
   nextPolls.push(poll);
 
-  const error = (await saveReadingGroup({ ...data, polls: nextPolls })).error;
+  const error = (await saveFrom(loaded, { ...data, polls: nextPolls })).error;
   if (error) return { poll, error };
 
   if (poll.status === "closed" && !poll.winnerOptionId) {
@@ -537,7 +563,8 @@ export async function applyPollWinner(input: {
   pollId: string;
   optionId?: string;
 }): Promise<{ error?: string }> {
-  const data = await loadReadingGroup();
+  const loaded = await loadForUpdate();
+  const { data } = loaded;
   const poll = data.polls.find((p) => p.id === input.pollId);
   if (!poll) return { error: "Poll not found." };
   if (!/^\d{4}-\d{2}$/.test(poll.targetMonth)) {
@@ -575,7 +602,7 @@ export async function applyPollWinner(input: {
   }
   meetings.push(meeting);
 
-  return saveReadingGroup({ ...data, meetings });
+  return saveFrom(loaded, { ...data, meetings });
 }
 
 export async function castVote(input: {
@@ -583,7 +610,8 @@ export async function castVote(input: {
   voterKey: string;
   ranking: string[];
 }): Promise<{ vote?: PollVote; error?: string }> {
-  const data = await loadReadingGroup();
+  const loaded = await loadForUpdate();
+  const { data } = loaded;
   const poll = data.polls.find((p) => p.id === input.pollId);
   if (!poll) return { error: "Poll not found." };
   if (poll.status !== "active") return { error: "This poll is closed." };
@@ -609,6 +637,6 @@ export async function castVote(input: {
   const otherVotes = poll.votes.filter((v) => v.voterKey !== input.voterKey);
   poll.votes = [...otherVotes, vote];
 
-  const error = (await saveReadingGroup(data)).error;
+  const error = (await saveFrom(loaded, data)).error;
   return { vote, error };
 }

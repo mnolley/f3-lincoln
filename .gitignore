@@ -43,5 +43,5 @@ next-env.d.ts
 
 .vercel
 
-# local reading-group cover uploads (prod uses Vercel Blob)
+# local reading-group cover uploads (prod uses Supabase Storage)
 /public/reading-group/

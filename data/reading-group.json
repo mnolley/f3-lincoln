@@ -10,7 +10,7 @@
       "location": "",
       "bookQ": "Jon Snow",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-09-meditations.jpg",
       "isFeatured": false
     },
     {
@@ -23,7 +23,7 @@
       "location": "",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-10-frankenstein.jpg",
       "isFeatured": false
     },
     {
@@ -36,7 +36,7 @@
       "location": "",
       "bookQ": "Chino",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-11-13-hours.jpg",
       "isFeatured": false
     },
     {
@@ -49,7 +49,7 @@
       "location": "",
       "bookQ": "Gandalf",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-12-lion-witch-wardrobe.jpg",
       "isFeatured": false
     },
     {
@@ -62,7 +62,7 @@
       "location": "",
       "bookQ": "Jon Snow",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-01-republic.jpg",
       "isFeatured": false
     },
     {
@@ -75,7 +75,7 @@
       "location": "",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-02-ready-player-one.jpg",
       "isFeatured": false
     },
     {
@@ -88,7 +88,7 @@
       "location": "",
       "bookQ": "Gandalf",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-03-screwtape-letters.jpg",
       "isFeatured": false
     },
     {
@@ -108,13 +108,13 @@
       "id": "mtg_2026_05",
       "month": "2026-05",
       "date": "",
-      "bookTitle": "My Man in Havana",
+      "bookTitle": "Our Man in Havana",
       "bookAuthor": "Graham Greene",
       "bookType": "Fiction",
       "location": "",
       "bookQ": "Not Jake",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-05-our-man-in-havana.jpg",
       "isFeatured": false
     },
     {
@@ -127,7 +127,7 @@
       "location": "",
       "bookQ": "Hog Barn",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-06-boys-in-the-boat.jpg",
       "isFeatured": false
     },
     {
@@ -140,47 +140,77 @@
       "location": "",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-07-1984.jpg",
       "isFeatured": false
     },
     {
       "id": "mtg_2026_08",
       "month": "2026-08",
       "date": "2026-08-20",
-      "bookTitle": "Extreme Ownership",
-      "bookAuthor": "Jocko Willink & Leif Babin",
+      "bookTitle": "Autobiography of Benjamin Franklin",
+      "bookAuthor": "Benjamin Franklin",
       "bookType": "Nonfiction",
       "location": "Shared in Slack",
-      "bookQ": "Gandalf",
-      "background": "August is about owning the mission. We are working through Extreme Ownership — how leaders take responsibility, communicate intent, and keep the pack moving when the plan meets reality.",
-      "coverImage": "https://covers.openlibrary.org/b/isbn/9781250067050-L.jpg",
-      "isFeatured": true
+      "bookQ": "Jon Snow",
+      "background": "",
+      "coverImage": "/images/reading-group/covers/2026-08-ben-franklin.jpg",
+      "isFeatured": false,
+      "isComplete": true
     },
     {
       "id": "mtg_2026_09",
       "month": "2026-09",
       "date": "2026-09-17",
-      "bookTitle": "Can't Hurt Me",
-      "bookAuthor": "David Goggins",
-      "bookType": "Nonfiction",
+      "bookTitle": "The Road",
+      "bookAuthor": "Cormac McCarthy",
+      "bookType": "Fiction",
       "location": "Shared in Slack",
-      "bookQ": "TBD",
-      "background": "September leans into the 40% rule and calling yourself out. Bring a story from the gloom where you wanted to quit and did not.",
-      "coverImage": "https://covers.openlibrary.org/b/isbn/9781544512273-L.jpg",
-      "isFeatured": false
+      "bookQ": "Jon Snow",
+      "background": "",
+      "coverImage": "/images/reading-group/covers/2026-09-the-road.jpg",
+      "isFeatured": false,
+      "isComplete": true
     },
     {
       "id": "mtg_2026_10",
       "month": "2026-10",
       "date": "2026-10-15",
-      "bookTitle": "Man's Search for Meaning",
-      "bookAuthor": "Viktor E. Frankl",
-      "bookType": "Nonfiction",
+      "bookTitle": "Dracula",
+      "bookAuthor": "Bram Stoker",
+      "bookType": "Fiction",
       "location": "Shared in Slack",
-      "bookQ": "TBD",
-      "background": "October is the 3rd F crossover month: purpose, suffering, and what we choose when we cannot choose the circumstances.",
-      "coverImage": "https://covers.openlibrary.org/b/isbn/9780807014271-L.jpg",
-      "isFeatured": false
+      "bookQ": "Julia Childz",
+      "background": "",
+      "coverImage": "/images/reading-group/covers/2026-10-dracula.jpg",
+      "isFeatured": false,
+      "isComplete": true
+    },
+    {
+      "id": "mtg_2026_11",
+      "month": "2026-11",
+      "date": "2026-11-24",
+      "bookTitle": "Lone Survivor",
+      "bookAuthor": "Marcus Luttrell",
+      "bookType": "Nonfiction",
+      "location": "Chino's house",
+      "bookQ": "Chino",
+      "background": "",
+      "coverImage": "/images/reading-group/covers/2026-11-lone-survivor.jpg",
+      "isFeatured": true
+    },
+    {
+      "id": "mtg_2026_12",
+      "month": "2026-12",
+      "date": "2026-12-22",
+      "bookTitle": "",
+      "bookAuthor": "",
+      "bookType": "",
+      "location": "",
+      "bookQ": "",
+      "background": "",
+      "coverImage": "",
+      "isFeatured": false,
+      "isComplete": false
     }
   ],
   "polls": [
@@ -189,7 +219,7 @@
       "title": "November Book Vote",
       "targetMonth": "2026-11",
       "deadline": "2026-10-01",
-      "status": "active",
+      "status": "closed",
       "options": [
         {
           "id": "1",
@@ -212,7 +242,44 @@
           "author": "Ryan Holiday"
         }
       ],
-      "votes": []
+      "votes": [],
+      "winnerOptionId": "custom"
+    },
+    {
+      "id": "poll_2026_12",
+      "title": "December Book Vote",
+      "targetMonth": "2026-12",
+      "deadline": "2026-11-30",
+      "status": "active",
+      "options": [
+        {
+          "id": "1",
+          "title": "A Christmas Carol",
+          "author": "Charles Dickens"
+        },
+        {
+          "id": "2",
+          "title": "The Call of the Wild",
+          "author": "Jack London"
+        },
+        {
+          "id": "3",
+          "title": "Ethan Frome",
+          "author": "Edith Wharton"
+        },
+        {
+          "id": "4",
+          "title": "Peace Like a River",
+          "author": "Leif Enger"
+        },
+        {
+          "id": "5",
+          "title": "The Revenant",
+          "author": "Michael Punke"
+        }
+      ],
+      "votes": [],
+      "winnerOptionId": ""
     }
   ]
 }
