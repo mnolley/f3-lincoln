@@ -133,11 +133,22 @@ async function loadFromFile(): Promise<ReadingGroupData> {
   }
 }
 
-function mergeSeedMeetings(primary: ReadingGroupData, seed: ReadingGroupData): ReadingGroupData {
+/**
+ * Add bundled seed meetings (by month) and seed polls (by id and target month)
+ * that the database does not have yet. Nothing is written here; a seed row is
+ * saved on the first write that touches it.
+ */
+function mergeSeed(primary: ReadingGroupData, seed: ReadingGroupData): ReadingGroupData {
   const months = new Set(primary.meetings.map((m) => m.month));
-  const extra = seed.meetings.filter((m) => !months.has(m.month));
-  if (!extra.length) return primary;
-  return { ...primary, meetings: [...primary.meetings, ...extra] };
+  const extraMeetings = seed.meetings.filter((m) => !months.has(m.month));
+  const pollIds = new Set(primary.polls.map((p) => p.id));
+  const pollMonths = new Set(primary.polls.map((p) => p.targetMonth));
+  const extraPolls = seed.polls.filter((p) => !pollIds.has(p.id) && !pollMonths.has(p.targetMonth));
+  if (!extraMeetings.length && !extraPolls.length) return primary;
+  return {
+    meetings: [...primary.meetings, ...extraMeetings],
+    polls: [...primary.polls, ...extraPolls],
+  };
 }
 
 function clone(data: ReadingGroupData): ReadingGroupData {
@@ -145,7 +156,7 @@ function clone(data: ReadingGroupData): ReadingGroupData {
 }
 
 type ReadingGroupState = {
-  /** What pages show: database rows plus bundled seed months not yet in the database. */
+  /** What pages show: database rows plus bundled seed months and polls not yet in the database. */
   data: ReadingGroupData;
   /** Database rows only, as loaded. Saves write the difference against this. */
   base: ReadingGroupData;
@@ -164,7 +175,7 @@ async function loadState(): Promise<ReadingGroupState> {
     return { data: seed, base: emptyData(), writable: false, error: db.error };
   }
   return {
-    data: mergeSeedMeetings(clone(db.data), seed),
+    data: mergeSeed(clone(db.data), seed),
     base: clone(db.data),
     writable: true,
   };

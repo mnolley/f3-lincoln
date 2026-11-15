@@ -10,7 +10,7 @@
       "location": "",
       "bookQ": "Jon Snow",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-09-meditations.jpg",
       "isFeatured": false
     },
     {
@@ -23,7 +23,7 @@
       "location": "",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-10-frankenstein.jpg",
       "isFeatured": false
     },
     {
@@ -36,7 +36,7 @@
       "location": "",
       "bookQ": "Chino",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-11-13-hours.jpg",
       "isFeatured": false
     },
     {
@@ -49,7 +49,7 @@
       "location": "",
       "bookQ": "Gandalf",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2025-12-lion-witch-wardrobe.jpg",
       "isFeatured": false
     },
     {
@@ -62,7 +62,7 @@
       "location": "",
       "bookQ": "Jon Snow",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-01-republic.jpg",
       "isFeatured": false
     },
     {
@@ -75,7 +75,7 @@
       "location": "",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-02-ready-player-one.jpg",
       "isFeatured": false
     },
     {
@@ -88,7 +88,7 @@
       "location": "",
       "bookQ": "Gandalf",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-03-screwtape-letters.jpg",
       "isFeatured": false
     },
     {
@@ -114,7 +114,7 @@
       "location": "",
       "bookQ": "Not Jake",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-05-our-man-in-havana.jpg",
       "isFeatured": false
     },
     {
@@ -127,7 +127,7 @@
       "location": "",
       "bookQ": "Hog Barn",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-06-boys-in-the-boat.jpg",
       "isFeatured": false
     },
     {
@@ -140,7 +140,7 @@
       "location": "",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-07-1984.jpg",
       "isFeatured": false
     },
     {
@@ -153,7 +153,7 @@
       "location": "Shared in Slack",
       "bookQ": "Jon Snow",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-08-ben-franklin.jpg",
       "isFeatured": false,
       "isComplete": true
     },
@@ -167,7 +167,7 @@
       "location": "Shared in Slack",
       "bookQ": "Jon Snow",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-09-the-road.jpg",
       "isFeatured": false,
       "isComplete": true
     },
@@ -181,22 +181,36 @@
       "location": "Shared in Slack",
       "bookQ": "Julia Childz",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-10-dracula.jpg",
       "isFeatured": false,
       "isComplete": true
     },
     {
       "id": "mtg_2026_11",
       "month": "2026-11",
-      "date": "",
+      "date": "2026-11-24",
       "bookTitle": "Lone Survivor",
       "bookAuthor": "Marcus Luttrell",
       "bookType": "Nonfiction",
-      "location": "",
+      "location": "Chino's house",
       "bookQ": "Chino",
       "background": "",
-      "coverImage": "",
+      "coverImage": "/images/reading-group/covers/2026-11-lone-survivor.jpg",
       "isFeatured": true
+    },
+    {
+      "id": "mtg_2026_12",
+      "month": "2026-12",
+      "date": "2026-12-22",
+      "bookTitle": "",
+      "bookAuthor": "",
+      "bookType": "",
+      "location": "",
+      "bookQ": "",
+      "background": "",
+      "coverImage": "",
+      "isFeatured": false,
+      "isComplete": false
     }
   ],
   "polls": [
@@ -230,6 +244,42 @@
       ],
       "votes": [],
       "winnerOptionId": "custom"
+    },
+    {
+      "id": "poll_2026_12",
+      "title": "December Book Vote",
+      "targetMonth": "2026-12",
+      "deadline": "2026-11-30",
+      "status": "active",
+      "options": [
+        {
+          "id": "1",
+          "title": "A Christmas Carol",
+          "author": "Charles Dickens"
+        },
+        {
+          "id": "2",
+          "title": "The Call of the Wild",
+          "author": "Jack London"
+        },
+        {
+          "id": "3",
+          "title": "Ethan Frome",
+          "author": "Edith Wharton"
+        },
+        {
+          "id": "4",
+          "title": "Peace Like a River",
+          "author": "Leif Enger"
+        },
+        {
+          "id": "5",
+          "title": "The Revenant",
+          "author": "Michael Punke"
+        }
+      ],
+      "votes": [],
+      "winnerOptionId": ""
     }
   ]
 }

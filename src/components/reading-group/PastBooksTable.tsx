@@ -1,4 +1,5 @@
 import { BookQ } from "@/components/reading-group/BookQ";
+import { CoverImage } from "@/components/reading-group/CoverImage";
 import { formatTargetMonth } from "@/lib/reading-group/dates";
 import type { MonthDisplay } from "@/lib/reading-group/types";
 import { photoForPaxName, type PaxPhotoMap } from "@/lib/slack/users";
@@ -29,10 +30,21 @@ export function PastBooksTable({
             <tr key={row.month} className="border-b border-gloom-border/70 last:border-0">
               <td className="px-3 py-3 align-top text-ink">{formatTargetMonth(row.month)}</td>
               <td className="px-3 py-3 align-top">
-                <div className="font-medium text-white">{row.meeting?.bookTitle || "—"}</div>
-                {row.meeting?.bookAuthor ? (
-                  <div className="text-xs text-ink-dim">{row.meeting.bookAuthor}</div>
-                ) : null}
+                <div className="flex items-start gap-3">
+                  {row.meeting?.coverImage ? (
+                    <CoverImage
+                      src={row.meeting.coverImage}
+                      alt={`Cover of ${row.meeting.bookTitle || "this book"}`}
+                      className="h-16 w-auto shrink-0 rounded-sm shadow shadow-black/40"
+                    />
+                  ) : null}
+                  <div>
+                    <div className="font-medium text-white">{row.meeting?.bookTitle || "—"}</div>
+                    {row.meeting?.bookAuthor ? (
+                      <div className="text-xs text-ink-dim">{row.meeting.bookAuthor}</div>
+                    ) : null}
+                  </div>
+                </div>
               </td>
               <td className="px-3 py-3 align-top text-ink-muted">
                 <BookQ
