@@ -69,8 +69,20 @@ Code: `src/lib/storage/` (typed, server-only, service role).
 |------|----------|--------|
 | `/stats` | `gloom` | Individual Q / attendance stats |
 | `/leaderboard` | `gloom` | Top Qs, posts, recent joiners, CSV export |
+| `/challenges` | `gloom` | Join fitness challenges and log reps |
 
 Date pickers are limited to the first/last backblast dates in the archive.
+
+### Challenges
+
+Admins create challenges at `/2nd-f/admin/challenges` (same login as the Reading Group admin). Each challenge has one exercise, a unit (reps, minutes or miles), a target, and a period: per day, per week (Mon to Sun) or per year, where the target repeats each period, or a custom range, where the target is one total. Dates use America/Chicago.
+
+PAX unlock `/challenges` with the Gloom password (`PAX_PASSWORD`, default `gloom`; the admin password also works), pick their F3 name (saved in a cookie, honor system), hit Join, and log. Several logs a day are summed, and a missed day can be backfilled inside the challenge dates. Members can edit or delete their own logs while a challenge is active; admins can change any log.
+
+- Tables: `ch_challenges`, `ch_participants`, `ch_entries` (migration `20261202000000_challenges.sql`).
+- Progress and leaderboards are summed on read. Page views never write; only join, log, edit, delete and admin saves do.
+- Test data: anything written outside production (`VERCEL_ENV` is not `production`) is saved with `is_test = true`, is hidden on the live site, and previews can only change test rows. The admin page has a "Delete test data" button.
+- Slack: the admin page builds drafts on demand (challenge opens, results, weekly standings). Nothing posts on its own. The "Post to Slack" button only works when `CHALLENGES_SLACK_POSTING=on` and `CHALLENGES_SLACK_CHANNEL_ID` are set and the bot token has `chat:write`. Both are unset by default.
 
 ## Site map
 
@@ -84,6 +96,9 @@ Date pickers are limited to the first/last backblast dates in the archive.
 | `/backblasts/[id]` | Backblast detail |
 | `/stats` | PAX stats (password) |
 | `/leaderboard` | Leaderboard (password) |
+| `/challenges` | Fitness challenges (password) |
+| `/challenges/[id]` | Challenge detail, log, leaderboard |
+| `/2nd-f/admin/challenges` | Challenges admin |
 
 ## Edit content
 

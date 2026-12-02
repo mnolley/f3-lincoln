@@ -1,9 +1,10 @@
 import Link from "next/link";
 
-export function AdminNav({ current }: { current: "schedule" | "poll" }) {
+export function AdminNav({ current }: { current: "schedule" | "poll" | "challenges" }) {
   const items = [
     { href: "/2nd-f/admin", label: "Schedule", key: "schedule" as const },
     { href: "/2nd-f/admin/poll", label: "Polls", key: "poll" as const },
+    { href: "/2nd-f/admin/challenges", label: "Challenges", key: "challenges" as const },
   ];
 
   return (

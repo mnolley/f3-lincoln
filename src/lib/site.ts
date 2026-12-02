@@ -54,7 +54,7 @@ export const secondFMenu: PaxLink[] = [
   {
     label: "Admin",
     href: "/2nd-f/admin",
-    description: "Schedule and poll admin",
+    description: "Schedule, poll, and challenges admin",
   },
 ];
 
@@ -82,6 +82,11 @@ export const paxMenu: PaxGroup[] = [
         label: "PAX Stats & Leaderboard",
         href: "/stats",
         description: "Individual stats, top Qs, joiners — password protected",
+      },
+      {
+        label: "Challenges",
+        href: "/challenges",
+        description: "Join a challenge and log your reps, password protected",
       },
       {
         label: "Photo Gallery",
