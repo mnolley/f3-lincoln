@@ -196,17 +196,32 @@
       "bookQ": "Chino",
       "background": "",
       "coverImage": "/images/reading-group/covers/2026-11-lone-survivor.jpg",
-      "isFeatured": true
+      "isFeatured": false,
+      "isComplete": true
     },
     {
       "id": "mtg_2026_12",
       "month": "2026-12",
       "date": "2026-12-22",
-      "bookTitle": "",
-      "bookAuthor": "",
-      "bookType": "",
+      "bookTitle": "Hogfather",
+      "bookAuthor": "Terry Pratchett",
+      "bookType": "Fiction",
       "location": "",
       "bookQ": "",
+      "background": "",
+      "coverImage": "/images/reading-group/covers/2026-12-hogfather.jpg",
+      "isFeatured": true,
+      "isComplete": false
+    },
+    {
+      "id": "mtg_2027_01",
+      "month": "2027-01",
+      "date": "2027-01-26",
+      "bookTitle": "Freed to Lead",
+      "bookAuthor": "Dave Redding and Tim Whitmire",
+      "bookType": "Nonfiction",
+      "location": "",
+      "bookQ": "Not Jake",
       "background": "",
       "coverImage": "",
       "isFeatured": false,
@@ -250,7 +265,7 @@
       "title": "December Book Vote",
       "targetMonth": "2026-12",
       "deadline": "2026-11-30",
-      "status": "active",
+      "status": "closed",
       "options": [
         {
           "id": "1",
@@ -279,7 +294,7 @@
         }
       ],
       "votes": [],
-      "winnerOptionId": ""
+      "winnerOptionId": "custom"
     }
   ]
 }
